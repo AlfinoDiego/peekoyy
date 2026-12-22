@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useSpring, useScroll } from 'motion/react'
 import DEFAULTS, { WARNA } from './defaults.js'
 import Galeri from './Galeri.jsx'
-import { safeUrl, warna, bacaLokal, simpanLokal } from './util.js'\nimport { supabase, supabaseReady, ensureCommunityUser } from './supabase.js'
+import { safeUrl, warna, bacaLokal, simpanLokal } from './util.js'
+import { supabase, supabaseReady, ensureCommunityUser } from './supabase.js'
 
 const Admin = lazy(() => import('./Admin.jsx'))
 
