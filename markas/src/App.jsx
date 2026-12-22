@@ -13,6 +13,9 @@ const MENU = [['top', '⌂', 'Beranda'], ['info', '✉', 'Info'], ['sawer', '♥
 export default function App() {
   const [data, setData] = useState(null)
   const [admin, setAdmin] = useState(location.hash === '#admin')
+  const [premiumPage, setPremiumPage] = useState(false)
+  const [purchasePage, setPurchasePage] = useState(false)
+  const [guideGame, setGuideGame] = useState(null)
   const [tema, setTema] = useState(() => bacaLokal('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const taps = useRef([])
   const { scrollYProgress } = useScroll()
@@ -44,18 +47,24 @@ export default function App() {
   return (
     <>
       <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
-      <div className="wrap" id="top">
+      {premiumPage ? (
+        <PremiumPage data={data} onBack={() => setPremiumPage(false)} />
+      ) : purchasePage ? (
+        <PurchasePage data={data} onBack={() => setPurchasePage(false)} />
+      ) : guideGame ? (
+        <GuidePage game={guideGame} onBack={() => setGuideGame(null)} />
+      ) : <div className="wrap" id="top">
         <header>
           <motion.button className="ava" onClick={ketukAvatar} whileTap={{ rotate: -12, scale: 0.9 }} aria-label="Foto profil">
             {safeUrl(data.foto) ? <img src={safeUrl(data.foto)} alt="" /> : data.nama.charAt(0).toUpperCase()}
           </motion.button>
           <div className="who"><span className="date">{tanggal}</span><strong>{data.nama}</strong></div>
-          <nav className="topnav">{MENU.slice(1).map(([id, , t]) => <button key={id} onClick={() => pergi(id)}>{t}</button>)}</nav>
+          <nav className="topnav">{MENU.slice(1).map(([id, , t]) => <button key={id} onClick={() => pergi(id)}>{t}</button>)}<button onClick={() => setPremiumPage(true)}>♛ Premium</button></nav>
           <button className="icon" onClick={gantiTema} aria-label="Ganti tema">{tema === 'dark' ? '☀' : '☾'}</button>
         </header>
 
         <div className="hero">
-          <Intro data={data} />
+          <Intro data={data} onPremium={() => setPremiumPage(true)} />
           <section id="info">
             <motion.div className="box color news" initial={{ rotate: 2, y: 30 }} animate={{ rotate: 0, y: 0 }} transition={{ type: 'spring' }}>
               {data.stiker && <motion.span className="sticker" drag dragSnapToOrigin whileHover={{ scale: 1.1 }} animate={{ rotate: [7, -4, 7] }} transition={{ repeat: Infinity, duration: 3 }}>{data.stiker}</motion.span>}
@@ -69,6 +78,7 @@ export default function App() {
 
         <Bagian id="sawer" judul={J.sawer}>
           <div className="sawer">{data.sawer.map((s, i) => <Sawer key={i} s={s} i={i} />)}</div>
+          <div className="payment-callout box"><div><b>Sudah bayar lewat Saweria?</b><span>Upload bukti pembayaran agar admin bisa memeriksanya.</span></div><button onClick={() => setPurchasePage(true)}>Konfirmasi pembayaran ↗</button></div>
         </Bagian>
 
         {data.jalan && (
@@ -87,48 +97,25 @@ export default function App() {
         </div>
 
         <Bagian id="game" judul={J.game} tag={`${data.game.length} game`}>
-          <div className="games">{data.game.map((g, i) => <Game key={i} g={g} i={i} />)}</div>
+          <div className="games">{data.game.map((g, i) => <Game key={i} g={g} i={i} onGuide={() => setGuideGame(g)} onConfirm={() => setPurchasePage(true)} />)}</div>
         </Bagian>
 
         <Bagian id="galeri" judul={J.galeri} tag={`${data.galeri.length} foto`}><Galeri items={data.galeri} /></Bagian>
 
-        <Bagian id="premium" judul="Premium Access" tag="BUYER LIST">
-          <div className="premium-list">
-            {(data.premium || []).filter((p) => p.name?.trim()).map((p, i) => (
-              <article className="box premium-card" key={`${p.day}-${i}`}>
-                <span className="premium-day">{p.day}</span>
-                <strong>{p.name}</strong>
-                <span className="premium-status">✓ Premium Unlocked</span>
-              </article>
-            ))}
-            {!(data.premium || []).some((p) => p.name?.trim()) && <p className="box pad">No premium buyers listed yet.</p>}
-          </div>
-        </Bagian>
-
-        <Bagian id="leaderboard" judul="VIP Leaderboard" tag="VIP MEMBERS">
-          <div className="vip-list">
-            {(data.vip || []).filter((v) => v.name?.trim()).map((v, i) => (
-              <article className="box vip-card" key={`${v.name}-${i}`}>
-                <span className="vip-rank">#{i + 1}</span>
-                <div><strong>{v.name}</strong>{v.detail && <small>{v.detail}</small>}</div>
-                <span className="vip-crown">♛ VIP</span>
-              </article>
-            ))}
-            {!(data.vip || []).some((v) => v.name?.trim()) && <p className="box pad">The VIP leaderboard is waiting for its first members.</p>}
-          </div>
-        </Bagian>
-
-        <p className="last-updated">Last updated: {data.updatedAt ? new Date(data.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not updated yet'}</p>
+        <section className="premium-teaser">
+          <div className="premium-teaser-copy"><span className="label">MEMBERS AREA</span><h2>Premium Access</h2><p>See the supporters and VIP members of the community.</p></div>
+          <button className="premium-open" onClick={() => setPremiumPage(true)}>Explore Premium <b>↗</b></button>
+        </section>
 
         <Bagian id="sosmed" judul={J.sosmed}>
           <div className="socials">{data.sosmed.map((s, i) => <Tautan key={i} url={s.url} style={warna(i + 2)}>{s.nama}</Tautan>)}</div>
         </Bagian>
         <footer>© {new Date().getFullYear()} {data.nama}</footer>
-      </div>
+      </div>}
 
-      <nav className="box dock">
+      {!premiumPage && !purchasePage && !guideGame && <nav className="box dock">
         {MENU.map(([id, ic, t]) => <button key={id} className={id === 'sawer' ? 'main' : ''} onClick={() => pergi(id)}><b>{ic}</b>{t}</button>)}
-      </nav>
+      </nav>}
 
       {admin && (
         <Suspense fallback={null}>
@@ -139,7 +126,108 @@ export default function App() {
   )
 }
 
-function Intro({ data }) {
+function PremiumPage({ data, onBack }) {
+  const buyers = (data.premium || []).filter((p) => p.name?.trim())
+  const members = (data.vip || []).filter((v) => v.name?.trim())
+  const days = [...new Set(buyers.map((p) => p.day || 'Other'))]
+  const [activeDay, setActiveDay] = useState('All')
+  const shown = activeDay === 'All' ? buyers : buyers.filter((p) => (p.day || 'Other') === activeDay)
+  const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not updated yet'
+  return (
+    <main className="premium-page">
+      <header className="premium-page-header">
+        <button className="back-button" onClick={onBack}>← Back</button>
+        <div><span className="eyebrow">MARKAS GUA · COMMUNITY</span><h1>Premium <mark>Access</mark></h1></div>
+        <span className="premium-star">✦</span>
+      </header>
+      <section className="premium-intro box">
+        <div><span className="eyebrow">SUPPORTER WALL</span><h2>Thanks for being here.</h2><p>Every supporter helps this little community grow.</p></div>
+        <div className="premium-stats"><b>{buyers.length}<small>BUYERS</small></b><b>{members.length}<small>VIP MEMBERS</small></b></div>
+      </section>
+      <section className="premium-section">
+        <div className="premium-section-head"><div><span className="eyebrow">EARLY SUPPORTERS</span><h2>Premium Buyers</h2></div><span className="count-pill">{buyers.length} PEOPLE</span></div>
+        <div className="day-tabs" role="tablist" aria-label="Filter buyers by day">
+          {['All', ...days].map((day) => <button key={day} aria-pressed={activeDay === day} onClick={() => setActiveDay(day)}>{day}</button>)}
+        </div>
+        <div className="buyer-grid">
+          {shown.map((buyer, i) => <article className="buyer-tile" key={`${buyer.day}-${buyer.name}-${i}`}><span className="buyer-day">{buyer.day || 'SUPPORTER'}</span><strong>{buyer.name}</strong><span className="buyer-check">✓ PREMIUM UNLOCKED</span></article>)}
+          {!shown.length && <div className="empty-premium">No supporters listed here yet.</div>}
+        </div>
+      </section>
+      <section className="premium-section vip-section">
+        <div className="premium-section-head"><div><span className="eyebrow">THE INNER CIRCLE</span><h2>VIP Leaderboard</h2></div><span className="count-pill">{members.length} MEMBERS</span></div>
+        {members.length > 0 ? <div className="vip-board">
+          {members.slice(0, 3).map((v, i) => <article className={`vip-podium podium-${i + 1}`} key={`${v.name}-${i}`}><span className="podium-crown">{['♛','✦','✧'][i]}</span><span className="podium-rank">{['1ST','2ND','3RD'][i]}</span><strong>{v.name}</strong>{v.detail && <small>{v.detail}</small>}</article>)}
+          {members.slice(3).map((v, i) => <article className="vip-compact" key={`${v.name}-${i + 3}`}><b>#{i + 4}</b><span>{v.name}</span>{v.detail && <small>{v.detail}</small>}</article>)}
+        </div> : <div className="empty-premium">The VIP leaderboard is waiting for its first members.</div>}
+      </section>
+      <footer className="premium-updated">LAST UPDATED <b>{updated}</b></footer>
+    </main>
+  )
+}
+
+function PurchasePage({ data, onBack }) {
+  const [form, setForm] = useState({ name: '', tiktok: '', product: data.game[0]?.nama || '', amount: '', saweriaRef: '', note: '' })
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [order, setOrder] = useState(null)
+  const [lookupCode, setLookupCode] = useState('')
+  const [lookup, setLookup] = useState(null)
+  const saweria = data.sawer.find((s) => /saweria/i.test(s.nama))?.url || ''
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setMessage('Mengirim bukti…')
+    try {
+      if (!file) throw new Error('Pilih screenshot bukti pembayaran dulu.')
+      const body = new FormData()
+      Object.entries(form).forEach(([k, v]) => body.append(k, v))
+      body.append('receipt', file)
+      body.append('website', form.website || '')
+      const res = await fetch('/api/purchases', { method: 'POST', body })
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(result.error || 'Konfirmasi gagal dikirim.')
+      setOrder(result); setMessage('Konfirmasi berhasil dikirim. Simpan kode pesanan kamu.')
+    } catch (err) { setMessage(err.message) }
+    finally { setBusy(false) }
+  }
+  const check = async (e) => {
+    e.preventDefault(); setLookup(null); setMessage('Memeriksa status…')
+    try { const res = await fetch(`/api/purchases?code=${encodeURIComponent(lookupCode.trim())}`); const result = await res.json(); if (!res.ok) throw new Error(result.error || 'Kode tidak ditemukan.'); setLookup(result); setMessage('') }
+    catch (err) { setMessage(err.message) }
+  }
+  return <main className="purchase-page">
+    <header className="subpage-header"><button className="back-button" onClick={onBack}>← Back</button><div><span className="eyebrow">MARKAS GUA · CHECKOUT</span><h1>Payment <mark>Confirmation</mark></h1></div></header>
+    <div className="payment-warning box"><b>⚠ SAWERIA ONLY</b><p>Bayar hanya melalui link Saweria resmi di bawah. Bicolink hanya untuk melewati link download, bukan tempat transfer.</p>{saweria ? <a className="btn" href={saweria} target="_blank" rel="noreferrer">Open official Saweria ↗</a> : <small>Link Saweria belum dipasang admin.</small>}</div>
+    <form className="purchase-form box" onSubmit={submit}>
+      <div><span className="eyebrow">STEP 1 · SUBMIT PROOF</span><h2>Sudah transfer?</h2><p>Isi data dan unggah screenshot bukti pembayaran. Admin akan mengecek secara manual.</p></div>
+      <label>Nama tampilan<input required maxLength="70" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Nama kamu" /></label>
+      <label>Username TikTok (opsional)<input maxLength="50" value={form.tiktok} onChange={e => setForm({ ...form, tiktok: e.target.value })} placeholder="@username" /></label>
+      <label>Game / produk<select required value={form.product} onChange={e => setForm({ ...form, product: e.target.value })}>{data.game.map((g,i) => <option key={i} value={g.nama}>{g.nama}</option>)}</select></label>
+      <label>Nominal dibayar (Rp)<input required type="number" min="1" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="Contoh: 15000" /></label>
+      <label>ID / nama transaksi Saweria (jika ada)<input maxLength="100" value={form.saweriaRef} onChange={e => setForm({ ...form, saweriaRef: e.target.value })} placeholder="Opsional" /></label>
+      <label>Screenshot bukti pembayaran<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] || null)} /><small>JPG, PNG, atau WEBP · maksimal 3 MB. Pastikan nominal dan status transaksi terlihat.</small></label>
+      <label className="honeypot" aria-hidden="true">Website<input tabIndex="-1" autoComplete="off" value={form.website || ''} onChange={e => setForm({ ...form, website: e.target.value })} /></label>
+      <button disabled={busy}>{busy ? 'Mengirim…' : 'Kirim bukti pembayaran →'}</button>
+      {message && <p role="status" className="form-message">{message}</p>}
+      {order && <div className="order-success"><b>Pesanan diterima!</b><span>Kode pesanan kamu:</span><strong>{order.code}</strong><small>Simpan kode ini untuk mengecek status. Link download baru muncul setelah admin menyetujui pembayaran.</small></div>}
+    </form>
+    <form className="track-form box" onSubmit={check}><span className="eyebrow">STEP 2 · TRACK YOUR ORDER</span><h2>Cek status pesanan</h2><div className="track-row"><input aria-label="Order code" value={lookupCode} onChange={e => setLookupCode(e.target.value)} placeholder="Masukkan kode MG-..." required /><button>Check</button></div>
+      {lookup && <div className="tracking-result"><b>{lookup.status === 'approved' ? '✓ Payment approved' : lookup.status === 'rejected' ? 'Payment needs attention' : 'Waiting for verification'}</b><span>{lookup.product}</span>{lookup.status === 'approved' && lookup.downloadLink && <a className="btn" href={lookup.downloadLink} target="_blank" rel="noreferrer">Get your download link ↗</a>}{lookup.status === 'rejected' && <small>{lookup.rejectReason || 'Silakan hubungi admin melalui TikTok.'}</small>}</div>}
+    </form>
+    <p className="privacy-note">Your payment proof is stored in private storage and can only be viewed by the admin. Do not upload unrelated documents.</p>
+  </main>
+}
+
+function GuidePage({ game, onBack }) {
+  const steps = String(game.panduan || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  return <main className="guide-page"><header className="subpage-header"><button className="back-button" onClick={onBack}>← Back</button><div><span className="eyebrow">MARKAS GUA · PLAYER GUIDE</span><h1>How to <mark>Play</mark></h1></div></header>
+    <section className="guide-hero box"><span className="eyebrow">GAME MANUAL</span><h2>{game.nama}</h2><p>{game.ket}</p></section>
+    <section className="guide-steps"><h2>Getting started</h2>{steps.length ? steps.map((step,i) => <article className="guide-step box" key={i}><b>{String(i+1).padStart(2,'0')}</b><p>{step}</p></article>) : <div className="box guide-empty">Panduan untuk game ini belum ditambahkan admin.</div>}</section>
+    <section className="guide-help box"><b>Need help?</b><p>Kalau mengalami kendala, hubungi admin melalui tautan sosial media di halaman utama.</p><button onClick={onBack}>Back to games</button></section>
+  </main>
+}
+
+function Intro({ data, onPremium }) {
   const x = useMotionValue(0), y = useMotionValue(0)
   const rotateY = useSpring(x), rotateX = useSpring(y)
   const gerak = (e) => {
@@ -155,6 +243,7 @@ function Intro({ data }) {
       <div className="aksi">
         <button style={warna(1)} onClick={() => pergi('sawer')}>♥ Sawer</button>
         <button style={warna(2)} onClick={() => pergi('game')}>▶ Main game</button>
+        <button onClick={onPremium}>♛ Premium</button>
       </div>
       {['★', '✦', '●'].map((s, i) => (
         <motion.span key={s} className={'mainan m' + i} drag dragSnapToOrigin whileHover={{ rotate: 25, scale: 1.2 }} whileDrag={{ scale: 1.4 }} aria-hidden="true">{s}</motion.span>
@@ -203,7 +292,7 @@ function Sawer({ s, i }) {
   )
 }
 
-function Game({ g, i }) {
+function Game({ g, i, onGuide, onConfirm }) {
   return (
     <motion.article className="box game" whileHover={{ y: -8, rotate: i % 2 ? 1 : -1 }}>
       <div className="cover color" style={warna(i + 2)}>
@@ -211,7 +300,7 @@ function Game({ g, i }) {
       </div>
       <div className="body">
         <h3>{g.nama}</h3><p>{g.ket}</p>
-        <Tautan url={g.url} style={warna(0)}>Mainkan ▶</Tautan>
+        <div className="game-actions"><Tautan url={g.url} style={warna(0)}>Mainkan ▶</Tautan><button type="button" style={warna(2)} onClick={onGuide}>How to Play</button><button type="button" style={warna(1)} onClick={onConfirm}>Sudah bayar? Konfirmasi</button></div>
       </div>
     </motion.article>
   )

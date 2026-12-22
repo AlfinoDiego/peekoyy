@@ -10,8 +10,8 @@ export default {
   kenalan: 'Halo semua! Ini markas online gua. Di sini lu bisa mampir buat main game gua, baca pengumuman, atau nyawer kalau lagi baik hati.',
   bio: [{ k: 'Nama', v: 'Nama Lu' }, { k: 'Umur', v: '-' }, { k: 'Asal', v: '-' }, { k: 'Hobi', v: 'Ngegame' }],
   game: [
-    { nama: 'Game Pertama', ket: 'Tulis cerita singkat game lu di sini.', url: '', foto: '' },
-    { nama: 'Game Kedua', ket: 'Tulis cerita singkat game lu di sini.', url: '', foto: '' },
+    { nama: 'Game Pertama', ket: 'Tulis cerita singkat game lu di sini.', url: '', foto: '', panduan: 'Download file APK dari link resmi.\nAktifkan izin instalasi dari sumber ini jika diminta Android.\nBuka game dan ikuti petunjuk di layar.' },
+    { nama: 'Game Kedua', ket: 'Tulis cerita singkat game lu di sini.', url: '', foto: '', panduan: '' },
   ],
   galeri: [
     { judul: 'Screenshot 1', game: 'Game Pertama', foto: '' },

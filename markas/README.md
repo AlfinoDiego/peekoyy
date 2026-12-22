@@ -35,3 +35,25 @@ Yang tersembunyi cuma tombolnya. Yang ngejaga web lu itu password, jadi jangan d
 - Isi kolom Day (Day 1, Day 2, Day 3, dst.) dan nama tampilan pembeli sendiri.
 - Username TikTok disimpan pada data admin dan tidak disertakan dalam respons API publik.
 - Urutan VIP mengikuti urutan data di panel admin; gunakan tombol naik/turun untuk mengatur ranking.
+
+
+## Konfirmasi pembayaran Saweria
+
+- Pembeli membuka tombol **Sudah bayar? Konfirmasi**.
+- Isi nama, username TikTok (opsional), produk, nominal, referensi transaksi (opsional), lalu upload screenshot bukti.
+- Sistem membuat kode pesanan `MG-XXXXXXXX`. Pembeli menyimpan kode untuk cek status.
+- Admin membuka Panel Admin > **Konfirmasi pembayaran**, melihat screenshot, lalu mengisi link download dan menekan **Approve & deliver** atau **Tolak**.
+- Setelah disetujui, pembeli memasukkan kode di halaman konfirmasi untuk melihat tombol download. Admin juga bisa menyalin pesan siap kirim dan mengirimnya manual lewat TikTok DM.
+- Pembayaran tidak diverifikasi otomatis ke Saweria. Admin tetap wajib mencocokkan bukti dengan riwayat transaksi Saweria.
+
+### Storage bukti pembayaran (WAJIB)
+
+Bukti transfer dapat berisi data pribadi. Buat **Blob store TERPISAH dengan akses Private** di Vercel (Project > Storage > Create Storage > Blob > Private). Hubungkan ke project dan tambahkan token store itu sebagai Environment Variable `PAYMENT_BLOB_READ_WRITE_TOKEN` untuk Production (serta Preview jika dipakai). Jangan gunakan public Blob store untuk bukti pembayaran. Setelah menambahkan env, redeploy project.
+
+Store Blob publik lama tetap dipakai untuk `content.json` dan foto situs. Private Blob baru hanya untuk bukti pembayaran dan data pesanan. SDK `@vercel/blob` yang dipakai harus mendukung private storage (versi 2.3 atau lebih baru).
+
+## Panduan bermain
+
+- Isi kolom **How to Play · satu langkah per baris** di setiap data game pada Panel Admin.
+- Pengunjung membuka tombol **How to Play** pada kartu game.
+- Pisahkan langkah dengan baris baru agar tampil sebagai nomor langkah.
