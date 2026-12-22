@@ -5,7 +5,11 @@ import { WARNA } from './defaults.js'
 const DAFTAR = {
   info: ['Pengumuman', [['judul', 'Judul'], ['isi', 'Isi', 'area'], ['tanggal', 'Tanggal']]],
   sawer: ['Link sawer', [['nama', 'Nama'], ['ket', 'Keterangan'], ['url', 'Link']]],
-  updates: ['Game Update History', [['game', 'Game'], ['version', 'Version'], ['title', 'Update title'], ['date', 'Date'], ['notes', 'Changelog', 'area']]],\n  faq: ['FAQ', [['q', 'Question'], ['a', 'Answer', 'area']]],\n  polls: ['Community Voting', [['question', 'Poll question'], ['options', 'Options (pisahkan dengan koma)'], ['votes', 'Votes (pisahkan dengan koma)']]],\n  reviews: ['Player Reviews', [['name', 'Player name'], ['game', 'Game'], ['rating', 'Rating'], ['text', 'Review', 'area']]],\n  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play · satu langkah per baris', 'area']]],
+  updates: ['Game Update History', [['game', 'Game'], ['version', 'Version'], ['title', 'Update title'], ['date', 'Date'], ['notes', 'Changelog', 'area']]],
+  faq: ['FAQ', [['q', 'Question'], ['a', 'Answer', 'area']]],
+  polls: ['Community Voting', [['question', 'Poll question'], ['options', 'Options (pisahkan dengan koma)'], ['votes', 'Votes (pisahkan dengan koma)']]],
+  reviews: ['Player Reviews', [['name', 'Player name'], ['game', 'Game'], ['rating', 'Rating'], ['text', 'Review', 'area']]],
+  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play · satu langkah per baris', 'area']]],
   galeri: ['Galeri game', [['judul', 'Judul foto'], ['game', 'Nama game (buat filter)'], ['foto', 'Foto', 'foto']]],
   bio: ['Biodata', [['k', 'Label'], ['v', 'Isi']]],
   sosmed: ['Sosmed', [['nama', 'Nama'], ['url', 'Link']]],
