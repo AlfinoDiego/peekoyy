@@ -68,7 +68,7 @@ function KelolaPesanan({ pass }) {
   const [query, setQuery] = useState('')
   const load = async () => {
     setBusy(true)
-    try { const result = await api('purchases', pass); setOrders(result.orders || []); setMessage('') }
+    try { const result = await api('purchases', pass, { cache: 'no-store' }); setOrders(result.orders || []); setMessage('') }
     catch (e) { setMessage(e.message) }
     finally { setBusy(false) }
   }
@@ -82,8 +82,17 @@ function KelolaPesanan({ pass }) {
     setBusy(true); setMessage('Menyimpan keputusan...')
     try {
       await api('purchases', pass, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status, downloadLink: order.downloadLink || '', rejectReason: order.rejectReason || '' }) })
-      await load(); setFilter(status === 'archived' ? 'archived' : 'pending')
-      setMessage(status === 'approved' ? 'Pembayaran disetujui satu kali. Link tersedia untuk pemesan.' : status === 'rejected' ? 'Pesanan ditolak.' : 'Pesanan dipindahkan ke arsip.')
+      // Update the admin list immediately; don't depend on a second read of Blob storage.
+      setOrders((current) => current.map((item) => item.id === order.id
+        ? { ...item, status, downloadLink: status === 'approved' ? order.downloadLink.trim() : item.downloadLink,
+            rejectReason: order.rejectReason || '', reviewedAt: new Date().toISOString() }
+        : item))
+      setFilter(status === 'archived' ? 'archived' : 'done')
+      setPreview((current) => {
+        if (current?.id === order.id && current.url) URL.revokeObjectURL(current.url)
+        return null
+      })
+      setMessage(status === 'approved' ? 'BERHASIL: pembayaran disetujui. Pesanan dipindahkan ke tab SELESAI.' : status === 'rejected' ? 'DITOLAK: pesanan dihapus dari PENDING dan dipindahkan ke SELESAI.' : 'Pesanan dipindahkan ke arsip.')
     } catch (e) { setMessage(e.message) }
     finally { setBusy(false) }
   }

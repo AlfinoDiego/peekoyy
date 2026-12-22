@@ -278,3 +278,16 @@ input[type=color]{height:44px;padding:3px}
  .order-actions button{min-height:52px;}
  .queue-success>strong{font-size:clamp(20px,7vw,30px);}
 }
+
+
+/* V4: one-shot buyer confirmation and explicit final payment states */
+.queue-only{margin:0 0 16px}
+.tracking-result{display:grid;gap:10px;padding:16px;border:2px solid var(--line);border-radius:14px}
+.tracking-approved{background:var(--green)}
+.tracking-rejected{background:var(--pink)}
+.tracking-pending{background:var(--yellow)}
+.tracking-result>b{font-size:clamp(14px,2vw,18px);line-height:1.35}
+.tracking-result>span{font-size:13px;overflow-wrap:anywhere}
+.tracking-result>.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;width:100%}
+.order-actions button{min-height:48px}
+.order-filter-tabs button{min-height:44px}
