@@ -9,7 +9,7 @@ const DAFTAR = {
   faq: ['FAQ', [['q', 'Question'], ['a', 'Answer', 'area']]],
   polls: ['Community Voting', [['question', 'Poll question'], ['options', 'Options (pisahkan dengan koma)'], ['votes', 'Votes (pisahkan dengan koma)']]],
   reviews: ['Player Reviews', [['name', 'Player name'], ['game', 'Game'], ['rating', 'Rating'], ['text', 'Review', 'area']]],
-  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play · satu langkah per baris', 'area']]],
+  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play - satu langkah per baris', 'area']]],
   galeri: ['Galeri game', [['judul', 'Judul foto'], ['game', 'Nama game (buat filter)'], ['foto', 'Foto', 'foto']]],
   bio: ['Biodata', [['k', 'Label'], ['v', 'Isi']]],
   sosmed: ['Sosmed', [['nama', 'Nama'], ['url', 'Link']]],
@@ -36,21 +36,21 @@ function KelolaOrang({ title, kind, items, onChange }) {
     <details className="people-manager">
       <summary>{title} <span className="manager-count">{items.length}</span></summary>
       <div className="people-tools">
-        <input aria-label={`Search ${title}`} placeholder="Search names…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input aria-label={`Search ${title}`} placeholder="Search names..." value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" onClick={() => setAdding((v) => !v)}>{adding ? 'Cancel' : '+ Add'}</button>
       </div>
       {adding && <div className="person-add-grid">
         {kind === 'premium' && <label>Purchase day<input value={draft.day} onChange={(e) => setDraft({ ...draft, day: e.target.value })} placeholder="Day 1" /></label>}
         <label>Display name<input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Buyer name" /></label>
-        {kind === 'premium' ? <label> TikTok username · admin only<input value={draft.tiktok} onChange={(e) => setDraft({ ...draft, tiktok: e.target.value })} placeholder="@username" /></label> : <label>Note / title<input value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} placeholder="Optional" /></label>}
+        {kind === 'premium' ? <label> TikTok username (admin only)<input value={draft.tiktok} onChange={(e) => setDraft({ ...draft, tiktok: e.target.value })} placeholder="@username" /></label> : <label>Note / title<input value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} placeholder="Optional" /></label>}
         <button type="button" className="person-add-save" onClick={add} disabled={!draft.name.trim()}>Save entry</button>
       </div>}
       <div className="people-list">
         {filtered.map(({ item, index }) => <div className="person-row" key={`${kind}-${index}`}>
           {kind === 'premium' && <input aria-label="Purchase day" value={item.day || ''} onChange={(e) => update(index, 'day', e.target.value)} placeholder="Day" />}
           <input aria-label="Display name" value={item.name || ''} onChange={(e) => update(index, 'name', e.target.value)} placeholder="Display name" />
-          {kind === 'premium' ? <input aria-label="TikTok username, admin only" value={item.tiktok || ''} onChange={(e) => update(index, 'tiktok', e.target.value)} placeholder="TikTok · admin only" /> : <input aria-label="Note or title" value={item.detail || ''} onChange={(e) => update(index, 'detail', e.target.value)} placeholder="Note / title" />}
-          <button type="button" className="person-delete" aria-label="Delete entry" onClick={() => remove(index)}>×</button>
+          {kind === 'premium' ? <input aria-label="TikTok username, admin only" value={item.tiktok || ''} onChange={(e) => update(index, 'tiktok', e.target.value)} placeholder="TikTok (admin only)" /> : <input aria-label="Note or title" value={item.detail || ''} onChange={(e) => update(index, 'detail', e.target.value)} placeholder="Note / title" />}
+          <button type="button" className="person-delete" aria-label="Delete entry" onClick={() => remove(index)}>&times;</button>
         </div>)}
         {!filtered.length && <p className="people-empty">No matching entries.</p>}
       </div>
@@ -73,7 +73,7 @@ function KelolaPesanan({ pass }) {
   useEffect(() => { load() }, [])
   const patch = (id, changes) => setOrders((old) => old.map((o) => o.id === id ? { ...o, ...changes } : o))
   const save = async (order, status) => {
-    setBusy(true); setMessage('Menyimpan keputusan…')
+    setBusy(true); setMessage('Menyimpan keputusan...')
     try {
       await api('purchases', pass, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status, downloadLink: order.downloadLink || '', rejectReason: order.rejectReason || '' }) })
       await load(); setMessage(status === 'approved' ? 'Pembayaran disetujui. Link tersedia untuk pembeli.' : 'Pesanan ditolak.')
@@ -98,17 +98,17 @@ function KelolaPesanan({ pass }) {
   }
   return <details className="orders-manager" open>
     <summary>Konfirmasi pembayaran <span className="manager-count">{orders.filter(o => o.status === 'pending').length} pending</span></summary>
-    <div className="orders-toolbar"><span>{orders.length} pesanan</span><button type="button" onClick={load} disabled={busy}>↻ Refresh</button></div>
+    <div className="orders-toolbar"><span>{orders.length} pesanan</span><button type="button" onClick={load} disabled={busy}>&#8635; Refresh</button></div>
     {message && <p className="orders-message" role="status">{message}</p>}
     {orders.map((o) => <article className="order-card" key={o.id}>
       <div className="order-top"><b>{o.code}</b><span className={`order-status ${o.status}`}>{o.status}</span></div>
-      <div className="order-info"><strong>{o.name}</strong><span>{o.product} · Rp {Number(o.amount || 0).toLocaleString('id-ID')}</span><small>TikTok: {o.tiktok || '—'} · {new Date(o.createdAt).toLocaleString('id-ID')}</small><small>Ref Saweria: {o.saweriaRef || '—'}</small></div>
+      <div className="order-info"><strong>{o.name}</strong><span>{o.product} - Rp {Number(o.amount || 0).toLocaleString('id-ID')}</span><small>TikTok: {o.tiktok || '-'} - {new Date(o.createdAt).toLocaleString('id-ID')}</small><small>Ref Saweria: {o.saweriaRef || '-'}</small></div>
       <button type="button" className="order-proof-button" onClick={() => showReceipt(o)} disabled={busy}>Lihat bukti pembayaran</button>
       {preview?.id === o.id && <img className="order-proof-preview" src={preview.url} alt={`Bukti pembayaran ${o.code}`} />}
       <label>Link download setelah disetujui<input value={o.downloadLink || ''} onChange={(e) => patch(o.id, { downloadLink: e.target.value })} placeholder="https://..." /></label>
       <label>Alasan penolakan (opsional)<input value={o.rejectReason || ''} onChange={(e) => patch(o.id, { rejectReason: e.target.value })} placeholder="Contoh: bukti tidak valid" /></label>
       <div className="order-actions">
-        <button type="button" disabled={busy || !o.downloadLink?.trim()} onClick={() => save(o, 'approved')}>✓ Approve & deliver</button>
+        <button type="button" disabled={busy || !o.downloadLink?.trim()} onClick={() => save(o, 'approved')}>&#10003; Approve & deliver</button>
         <button type="button" disabled={busy} onClick={() => save(o, 'rejected')}>Tolak</button>
         {o.status === 'approved' && <button type="button" disabled={!o.downloadLink} onClick={() => copyMessage(o)}>Copy pesan kirim link</button>}
       </div>
@@ -139,7 +139,7 @@ export default function Admin({ data, onSaved, onClose }) {
 
   const login = (e) => {
     e.preventDefault()
-    jalan('Ngecek password…', async () => {
+    jalan('Ngecek password...', async () => {
       await api('login', pass, { method: 'POST' })
       const privat = await api('content', pass)
       const lokal = JSON.parse(bacaLokal('terakhir') || 'null')
@@ -147,7 +147,7 @@ export default function Admin({ data, onSaved, onClose }) {
       setMasuk(true); setStatus('')
     })
   }
-  const simpan = () => jalan('Lagi nyimpen…', async () => {
+  const simpan = () => jalan('Lagi nyimpen...', async () => {
     const isi = { ...d, updatedAt: Date.now() }
     await api('content', pass, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(isi) })
     try { localStorage.setItem('terakhir', JSON.stringify(isi)) } catch {}
@@ -169,7 +169,7 @@ export default function Admin({ data, onSaved, onClose }) {
         {safeUrl(value) && <img src={safeUrl(value)} alt="" />}
         <label>{label}<input type="file" accept="image/*" disabled={sibuk} onChange={(e) => {
           const f = e.target.files[0]; e.target.value = ''
-          if (f) jalan('Upload foto…', async () => { set(await upload(f)); setStatus('Foto masuk. Jangan lupa Simpan.') })
+          if (f) jalan('Upload foto...', async () => { set(await upload(f)); setStatus('Foto masuk. Jangan lupa Simpan.') })
         }} /></label>
         {value && <button type="button" onClick={() => set('')}>Hapus foto</button>}
       </div>
@@ -185,9 +185,9 @@ export default function Admin({ data, onSaved, onClose }) {
 
   const banyakFoto = (e) => {
     const files = [...e.target.files]; e.target.value = ''
-    jalan('Upload foto…', async () => {
+    jalan('Upload foto...', async () => {
       for (const [i, f] of files.entries()) {
-        setStatus(`Upload foto ${i + 1}/${files.length}…`)
+        setStatus(`Upload foto ${i + 1}/${files.length}...`)
         const url = await upload(f)
         edit((x) => x.galeri.push({ judul: f.name.replace(/\.\w+$/, ''), game: x.game[0]?.nama || '', foto: url }))
       }
@@ -200,7 +200,7 @@ export default function Admin({ data, onSaved, onClose }) {
       <div className="bar"><b>Panel Admin</b><button onClick={tutup}>Tutup</button></div>
       {!masuk ? (
         <form className="form" onSubmit={login}>
-          <span className="eyebrow">PRIVATE ACCESS · ADMIN ONLY</span>
+          <span className="eyebrow">PRIVATE ACCESS - ADMIN ONLY</span>
           <label>Password<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoFocus autoComplete="current-password" /></label>
           <button disabled={sibuk || !pass}>Masuk ke Admin</button>
           <p role="status">{status}</p>
@@ -208,22 +208,22 @@ export default function Admin({ data, onSaved, onClose }) {
       ) : (
         <>
           <div className="admin-workspace-head">
-            <div><span className="eyebrow">MARKAS GUA · PRIVATE WORKSPACE</span><h2>Admin <mark>Dashboard</mark></h2><p>Halaman ini hanya tersedia setelah login admin.</p></div>
-            <span className="admin-lock">🔒 PRIVATE</span>
+            <div><span className="eyebrow">MARKAS GUA - PRIVATE WORKSPACE</span><h2>Admin <mark>Dashboard</mark></h2><p>Halaman ini hanya tersedia setelah login admin.</p></div>
+            <span className="admin-lock">PRIVATE</span>
           </div>
           <nav className="admin-tabs" aria-label="Admin sections">
-            <button type="button" aria-pressed={tabAdmin === 'inbox'} onClick={() => setTabAdmin('inbox')}>✉ Payment Inbox</button>
-            <button type="button" aria-pressed={tabAdmin === 'editor'} onClick={() => setTabAdmin('editor')}>✎ Website Editor</button>
+            <button type="button" aria-pressed={tabAdmin === 'inbox'} onClick={() => setTabAdmin('inbox')}>Payment Inbox</button>
+            <button type="button" aria-pressed={tabAdmin === 'editor'} onClick={() => setTabAdmin('editor')}>Website Editor</button>
           </nav>
           {tabAdmin === 'inbox' ? (
             <div className="admin-page-content">
-              <div className="admin-page-title"><div><span className="eyebrow">PRIVATE · NOT VISIBLE TO VISITORS</span><h3>Payment Confirmations</h3><p>Semua bukti transfer masuk ke sini. Cek screenshot, lalu approve atau tolak.</p></div><span className="admin-inbox-icon">✉</span></div>
+              <div className="admin-page-title"><div><span className="eyebrow">PRIVATE - NOT VISIBLE TO VISITORS</span><h3>Payment Confirmations</h3><p>Semua bukti transfer masuk ke sini. Cek screenshot, lalu approve atau tolak.</p></div><span className="admin-inbox-icon">Inbox</span></div>
               <KelolaPesanan pass={pass} />
             </div>
           ) : (
             <div className="form admin-editor">
-              <div className="admin-page-title"><div><span className="eyebrow">CONTENT MANAGEMENT</span><h3>Website Editor</h3><p>Kelola konten publik Markas Gua dari sini.</p></div><span className="admin-inbox-icon">✎</span></div>
-              <button type="button" onClick={() => { const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `markas-gua-backup-${new Date().toISOString().slice(0,10)}.json`; link.click(); URL.revokeObjectURL(url); setStatus('Backup JSON berhasil diunduh.') }}>⬇ Download content backup</button>
+              <div className="admin-page-title"><div><span className="eyebrow">CONTENT MANAGEMENT</span><h3>Website Editor</h3><p>Kelola konten publik Markas Gua dari sini.</p></div><span className="admin-inbox-icon">Edit</span></div>
+              <button type="button" onClick={() => { const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `markas-gua-backup-${new Date().toISOString().slice(0,10)}.json`; link.click(); URL.revokeObjectURL(url); setStatus('Backup JSON berhasil diunduh.') }}>Download content backup</button>
               <details>
                 <summary>Profil dan teks</summary>
                 <div className="fields">
@@ -240,7 +240,7 @@ export default function Admin({ data, onSaved, onClose }) {
                       <div className="row" key={i}>
                         {kolom.map(([k, l, t]) => Kolom(l, it[k], (v) => edit((x) => { x[key][i][k] = v }), t))}
                         <div className="aksi">
-                          {[[-1, '↑ Naik'], [1, '↓ Turun']].map(([n, t]) => (
+                          {[[-1, 'Naik'], [1, 'Turun']].map(([n, t]) => (
                             <button key={t} disabled={sibuk || !d[key][i + n]} onClick={() => edit((x) => { const a = x[key];[a[i], a[i + n]] = [a[i + n], a[i]] })}>{t}</button>
                           ))}
                           <button disabled={sibuk} style={{ background: 'var(--pink)' }} onClick={() => edit((x) => x[key].splice(i, 1))}>Hapus</button>
