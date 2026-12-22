@@ -235,3 +235,18 @@ input[type=color]{height:44px;padding:3px}
 .copy-delivery,.archive-order{width:100%}
 .order-status.archived{background:var(--blue)}
 @media(max-width:560px){.order-filter-tabs{gap:5px}.order-filter-tabs button{font-size:10px;min-height:50px}.orders-toolbar{font-size:12px}.order-actions{display:grid;grid-template-columns:1fr}.order-actions button{width:100%}.order-proof-preview{max-height:62dvh}}
+
+
+/* Clear one-time purchase confirmation and queue-number reminder */
+.queue-reminder{margin:0 0 14px;padding:15px 17px;border:2px solid var(--line);background:var(--yellow);color:var(--ink);display:grid;gap:7px}
+.queue-reminder b{font-size:clamp(13px,2vw,16px);letter-spacing:.02em}
+.queue-reminder p{margin:0;font-size:clamp(12px,1.8vw,14px);line-height:1.55}
+.queue-success{display:grid;gap:10px;padding:17px}
+.queue-success>span{font-size:12px;font-weight:800;letter-spacing:.04em}
+.queue-success>strong{display:block;padding:13px 10px;border:2px dashed var(--line);background:var(--paper);font-size:clamp(22px,5vw,32px);letter-spacing:.08em;text-align:center;overflow-wrap:anywhere}
+.copy-queue-code{min-height:48px;width:100%;font-weight:800;background:var(--green);color:var(--ink)}
+@media(max-width:560px){
+  .queue-reminder{padding:13px}
+  .queue-success{padding:13px}
+  .copy-queue-code{font-size:15px}
+}

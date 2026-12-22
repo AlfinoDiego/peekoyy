@@ -185,6 +185,7 @@ function PurchasePage({ data, onBack }) {
   const [message, setMessage] = useState('')
   const [order, setOrder] = useState(null)
   const [lookupCode, setLookupCode] = useState('')
+  const [codeCopied, setCodeCopied] = useState(false)
   const [deviceId] = useState(() => {
     try { let id = localStorage.getItem('mg_purchase_device'); if (!id) { id = crypto.randomUUID(); localStorage.setItem('mg_purchase_device', id) } return id }
     catch { return crypto.randomUUID() }
@@ -206,6 +207,15 @@ function PurchasePage({ data, onBack }) {
     } catch (err) { setMessage(err.message) }
     finally { setBusy(false) }
   }
+  const copyQueueCode = async () => {
+    if (!order?.code) return
+    try {
+      await navigator.clipboard.writeText(order.code)
+      setCodeCopied(true)
+    } catch {
+      setMessage('Tidak bisa menyalin otomatis. Tekan lama kode antrean untuk menyalinnya.')
+    }
+  }
   const check = async (e) => {
     e.preventDefault(); setLookup(null); setMessage('Memeriksa status…')
     try { const res = await fetch(`/api/purchases?code=${encodeURIComponent(lookupCode.trim())}`); const result = await res.json(); if (!res.ok) throw new Error(result.error || 'Kode tidak ditemukan.'); setLookup(result); setMessage('') }
@@ -214,8 +224,12 @@ function PurchasePage({ data, onBack }) {
   return <main className="purchase-page">
     <header className="subpage-header"><button className="back-button" onClick={onBack}>← Kembali</button><div><h1>Konfirmasi <mark>bayar</mark></h1></div></header>
     <div className="payment-warning box"><b>⚠ Cuma lewat Saweria</b><p>Bayar hanya melalui link Saweria resmi di bawah. Bicolink hanya untuk melewati link download, bukan tempat transfer.</p>{saweria ? <a className="btn" href={saweria} target="_blank" rel="noreferrer">Buka Saweria resmi ↗</a> : <small>Link Saweria belum dipasang admin.</small>}</div>
+    <div className="queue-reminder box" role="note">
+      <b>⚠ PENTING — KONFIRMASI HANYA SEKALI</b>
+      <p>Pastikan semua data dan bukti pembayaran benar sebelum mengirim. Setelah berhasil, <strong>simpan kode / nomor antrean</strong> yang muncul. Kode itu dipakai untuk cek status pembayaran. Jangan kirim konfirmasi kedua kali.</p>
+    </div>
     <form className="purchase-form box" onSubmit={submit}>
-      <div><span className="eyebrow">Langkah 1: kirim bukti</span><h2>Sudah transfer?</h2><p>Isi data dan unggah screenshot bukti pembayaran. Admin akan mengecek secara manual. Satu IP/jaringan dan satu perangkat hanya boleh mengirim satu konfirmasi.</p></div>
+      <div><span className="eyebrow">Langkah 1: kirim bukti</span><h2>Sudah transfer?</h2><p>Isi data satu kali saja. Admin akan memeriksa bukti pembayaran secara manual. Satu IP/jaringan atau perangkat hanya dapat mengirim satu konfirmasi.</p></div>
       <label>Nama tampilan<input required maxLength="70" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Nama kamu" /></label>
       <label>Username TikTok (opsional)<input maxLength="50" value={form.tiktok} onChange={e => setForm({ ...form, tiktok: e.target.value })} placeholder="@username" /></label>
       <label>Game / produk<select required value={form.product} onChange={e => setForm({ ...form, product: e.target.value })}>{data.game.map((g,i) => <option key={i} value={g.nama}>{g.nama}</option>)}</select></label>
@@ -225,7 +239,13 @@ function PurchasePage({ data, onBack }) {
       <label className="honeypot" aria-hidden="true">Website<input tabIndex="-1" autoComplete="off" value={form.website || ''} onChange={e => setForm({ ...form, website: e.target.value })} /></label>
       <button disabled={busy || !!order}>{busy ? 'Mengirim…' : order ? 'Konfirmasi sudah terkirim ✓' : 'Kirim bukti pembayaran →'}</button>
       {message && <p role="status" className="form-message">{message}</p>}
-      {order && <div className="order-success"><b>Pesanan diterima!</b><span>Kode pesanan kamu:</span><strong>{order.code}</strong><small>Simpan kode ini untuk mengecek status. Link download baru muncul setelah admin menyetujui pembayaran.</small></div>}
+      {order && <div className="order-success queue-success">
+        <b>✓ KONFIRMASI BERHASIL DITERIMA</b>
+        <span>INI NOMOR ANTREAN KAMU — SIMPAN SEKARANG</span>
+        <strong>{order.code}</strong>
+        <button type="button" className="copy-queue-code" onClick={copyQueueCode}>{codeCopied ? '✓ Nomor antrean tersalin' : 'Salin nomor antrean'}</button>
+        <small>Gunakan nomor ini di bagian “Cek status pesanan”. Jangan kirim konfirmasi lagi. Link download akan muncul setelah admin menyetujui pembayaran.</small>
+      </div>}
     </form>
     <form className="track-form box" onSubmit={check}><span className="eyebrow">Langkah 2: lacak pesanan</span><h2>Cek status pesanan</h2><div className="track-row"><input aria-label="Kode pesanan" value={lookupCode} onChange={e => setLookupCode(e.target.value)} placeholder="Masukkan kode MG-..." required /><button>Cek status</button></div>
       {lookup && <div className="tracking-result"><b>{lookup.status === 'approved' ? '✓ Pembayaran disetujui' : lookup.status === 'rejected' ? 'Pembayaran perlu dicek lagi' : 'Menunggu dicek admin'}</b><span>{lookup.product}</span>{lookup.status === 'approved' && lookup.downloadLink && <a className="btn" href={lookup.downloadLink} target="_blank" rel="noreferrer">Ambil link download ↗</a>}{lookup.status === 'rejected' && <small>{lookup.rejectReason || 'Silakan hubungi admin melalui TikTok.'}</small>}</div>}
