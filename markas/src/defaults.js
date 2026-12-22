@@ -19,6 +19,14 @@ export default {
     { judul: 'Screenshot 3', game: 'Game Kedua', foto: '' },
   ],
   sosmed: [{ nama: 'TikTok', url: '' }, { nama: 'Instagram', url: '' }, { nama: 'YouTube', url: '' }],
+  updates: [{ game: 'Game Pertama', version: 'v1.0.0', title: 'Initial release', date: '22 Des 2026', notes: 'Rilis perdana.' }],
+  faq: [
+    { q: 'Bagaimana cara mengunduh game?', a: 'Buka halaman Game, pilih game, lalu tekan tombol download resmi.' },
+    { q: 'Di mana saya harus membayar?', a: 'Pembayaran resmi hanya melalui link Saweria yang tercantum di website.' },
+    { q: 'Bagaimana cara konfirmasi pembayaran?', a: 'Buka Payment Confirmation, isi data, lalu unggah bukti pembayaran.' },
+  ],
+  polls: [{ question: 'Game apa yang ingin kamu lihat berikutnya?', options: ['Simulator', 'Adventure', 'Casual'], votes: [0, 0, 0] }],
+  reviews: [],
   premium: [
     { day: 'Day 1', name: '', tiktok: '' },
     { day: 'Day 2', name: '', tiktok: '' },

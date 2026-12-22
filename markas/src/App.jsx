@@ -2,11 +2,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useSpring, useScroll } from 'motion/react'
 import DEFAULTS, { WARNA } from './defaults.js'
 import Galeri from './Galeri.jsx'
-import { safeUrl, warna, bacaLokal, simpanLokal } from './util.js'
+import { safeUrl, warna, bacaLokal, simpanLokal } from './util.js'\nimport { supabase, supabaseReady, ensureCommunityUser } from './supabase.js'
 
 const Admin = lazy(() => import('./Admin.jsx'))
 
-const gabung = (c) => ({ ...DEFAULTS, ...c, warna: { ...DEFAULTS.warna, ...c?.warna }, judul: { ...DEFAULTS.judul, ...c?.judul } })
+const gabung = (c) => ({ ...DEFAULTS, ...c, warna: { ...DEFAULTS.warna, ...c?.warna }, judul: { ...DEFAULTS.judul, ...c?.judul },
+  updates: c?.updates || DEFAULTS.updates, faq: c?.faq || DEFAULTS.faq, polls: c?.polls || DEFAULTS.polls, reviews: c?.reviews || DEFAULTS.reviews })
 const pergi = (id) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 const MENU = [['top', '⌂', 'Beranda'], ['info', '✉', 'Info'], ['sawer', '♥', 'Sawer'], ['game', '▶', 'Game'], ['galeri', '▦', 'Galeri']]
 
@@ -101,6 +102,19 @@ export default function App() {
         </Bagian>
 
         <Bagian id="galeri" judul={J.galeri} tag={`${data.galeri.length} foto`}><Galeri items={data.galeri} /></Bagian>
+        <Bagian id="updates" judul="Game Update History" tag="WHAT'S NEW">
+          <div className="update-grid">{(data.updates || []).map((u, i) => <article className="box update-card" key={i}><span className="label">{u.version || 'UPDATE'}</span><h3>{u.title}</h3><b>{u.game} · {u.date}</b><p>{u.notes}</p></article>)}</div>
+        </Bagian>
+        <Bagian id="community" judul="Community Hub" tag="PLAY TOGETHER">
+          <div className="community-grid">
+            {(data.polls || []).map((poll, i) => <PollCard key={poll.id || i} poll={poll} index={i} />)}
+            <article className="box community-card"><span className="label">SUPPORTER WALL</span><h3>Thanks for supporting Markas Gua!</h3><p>Check out the Premium Access page to see early supporters and VIP members.</p><button onClick={() => setPremiumPage(true)}>Open Members Area ↗</button></article>
+          </div>
+        </Bagian>
+        <Bagian id="faq" judul="FAQ & Safety" tag="HELP CENTER">
+          <div className="safety-alert box"><b>⚠ OFFICIAL PAYMENT & LINK SAFETY</b><p>SAWERIA is the only official payment channel. Bicolink is only a download-link step, never a place to transfer money. Avoid unofficial links and report suspicious links to the admin.</p></div>
+          <div className="faq-list">{(data.faq || []).map((f, i) => <details className="box faq-item" key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+        </Bagian>
 
         <section className="premium-teaser">
           <div className="premium-teaser-copy"><span className="label">MEMBERS AREA</span><h2>Premium Access</h2><p>See the supporters and VIP members of the community.</p></div>
@@ -227,6 +241,64 @@ function GuidePage({ game, onBack }) {
   </main>
 }
 
+function PollCard({ poll, index = 0 }) {
+  const pollId = poll.id || (index === 0 ? 'game-next-release' : `community-poll-${index + 1}`)
+  const [question, setQuestion] = useState(poll.question)
+  const [options, setOptions] = useState(Array.isArray(poll.options) ? poll.options : String(poll.options || '').split(',').map(s => s.trim()).filter(Boolean))
+  const [votes, setVotes] = useState([])
+  const [choice, setChoice] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(supabaseReady ? 'Memuat voting online…' : 'Voting online belum dikonfigurasi admin.')
+  const refresh = async () => {
+    if (!supabase) return
+    const [{ data: pollRow, error: pollError }, { data: counts, error: countError }] = await Promise.all([
+      supabase.from('community_polls').select('id,question,options,active').eq('id', pollId).eq('active', true).maybeSingle(),
+      supabase.rpc('community_poll_results', { p_poll_id: pollId })
+    ])
+    if (pollError) throw pollError
+    if (!pollRow) { setMessage('Polling belum diterbitkan admin di Supabase.'); return }
+    if (countError) throw countError
+    setQuestion(pollRow.question)
+    setOptions(pollRow.options || [])
+    const next = (pollRow.options || []).map((_, i) => Number((counts || []).find(x => x.option_index === i)?.vote_count || 0))
+    setVotes(next)
+    const user = await ensureCommunityUser()
+    const { data: own, error: ownError } = await supabase.from('community_votes').select('option_index').eq('poll_id', pollId).eq('voter_id', user.id).maybeSingle()
+    if (ownError) throw ownError
+    setChoice(own?.option_index ?? null)
+    setMessage(own ? 'Suara kamu sudah tercatat.' : 'Pilih satu jawaban. Satu akun hanya dapat memilih sekali.')
+  }
+  useEffect(() => {
+    let live = true
+    const init = async () => { try { await refresh() } catch (e) { if (live) setMessage(e.message || 'Gagal memuat voting.') } }
+    init()
+    const channel = supabase?.channel(`poll-${pollId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'community_votes', filter: `poll_id=eq.${pollId}` }, () => { if (live) refresh().catch(() => {}) }).subscribe()
+    return () => { live = false; if (channel) supabase.removeChannel(channel) }
+  }, [pollId])
+  const vote = async (i) => {
+    if (choice !== null || busy || !supabase) return
+    setBusy(true)
+    try {
+      const user = await ensureCommunityUser()
+      const { error } = await supabase.from('community_votes').insert({ poll_id: pollId, option_index: i, voter_id: user.id })
+      if (error) {
+        if (error.code === '23505') { setMessage('Kamu sudah pernah memilih polling ini.'); await refresh(); return }
+        throw error
+      }
+      setChoice(i)
+      await refresh()
+    } catch (e) { setMessage(e.message || 'Vote gagal dikirim.') }
+    finally { setBusy(false) }
+  }
+  const total = votes.reduce((a, b) => a + b, 0)
+  return <article className="box community-card"><span className="label">COMMUNITY VOTE · ONLINE</span><h3>{question}</h3>
+    {options.map((option, i) => <button key={i} className="poll-option" aria-pressed={choice === i} disabled={choice !== null || busy || !supabaseReady} onClick={() => vote(i)}><span>{option}</span><b>{votes[i] || 0} · {total ? Math.round((votes[i] || 0) / total * 100) : 0}%</b></button>)}
+    <small>{total} votes · {message}</small>
+    <button type="button" className="poll-refresh" onClick={() => refresh().catch(e => setMessage(e.message))}>↻ Refresh results</button>
+  </article>
+}
+
+
 function Intro({ data, onPremium }) {
   const x = useMotionValue(0), y = useMotionValue(0)
   const rotateY = useSpring(x), rotateX = useSpring(y)
@@ -300,7 +372,7 @@ function Game({ g, i, onGuide, onConfirm }) {
       </div>
       <div className="body">
         <h3>{g.nama}</h3><p>{g.ket}</p>
-        <div className="game-actions"><Tautan url={g.url} style={warna(0)}>Mainkan ▶</Tautan><button type="button" style={warna(2)} onClick={onGuide}>How to Play</button><button type="button" style={warna(1)} onClick={onConfirm}>Sudah bayar? Konfirmasi</button></div>
+        <div className="game-safety-note">⚠ Download only from official Markas Gua links.</div><div className="game-actions"><Tautan url={g.url} style={warna(0)}>Mainkan ▶</Tautan><button type="button" style={warna(2)} onClick={onGuide}>How to Play</button><button type="button" style={warna(1)} onClick={onConfirm}>Sudah bayar? Konfirmasi</button></div>
       </div>
     </motion.article>
   )

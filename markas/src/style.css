@@ -162,3 +162,21 @@ input[type=color]{height:44px;padding:3px}
 .order-actions button{flex:1;min-width:130px}
 .orders-message{padding:10px;border-radius:9px;background:var(--blue);color:var(--ink);font-size:12px}
 @media(max-width:560px){.admin-workspace-head{align-items:flex-start;padding:14px 12px 10px}.admin-tabs{padding-inline:10px}.admin-page-content{padding-inline:10px}.admin-editor{padding-inline:10px}.admin-page-title{padding:10px}.admin-lock{font-size:8px}.order-actions button{min-width:100%}}
+
+/* Markas Gua V2 community modules — original neo-brutalist palette retained */
+.update-grid,.community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.update-card,.community-card{padding:16px;display:flex;flex-direction:column;gap:10px}
+.update-card h3,.community-card h3{font-size:20px;line-height:1.2}
+.update-card>b{font:700 10px "Space Mono",monospace;text-transform:uppercase;opacity:.7}
+.update-card p,.community-card p{font-size:13px}
+.safety-alert{padding:16px;background:var(--yellow);color:var(--ink);display:grid;gap:8px}
+.safety-alert>b{font:800 12px "Space Mono",monospace}
+.safety-alert p{font-size:13px}
+.faq-list{display:grid;gap:9px}
+.faq-item{padding:0;overflow:hidden}
+.faq-item summary{padding:13px 15px;font-weight:800}
+.faq-item p{padding:0 15px 14px;font-size:13px}
+.poll-option{width:100%;display:flex;justify-content:space-between;margin-top:7px;background:var(--paper)}
+.poll-option[aria-pressed="true"]{background:var(--green)}
+.community-card>small{font-size:9px;text-transform:none;opacity:.65}
+.game-safety-note{padding:7px 9px;border:2px dashed var(--line);border-radius:8px;background:var(--yellow);color:var(--ink);font:700 9px "Space Mono",monospace}

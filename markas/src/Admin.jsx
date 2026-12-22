@@ -5,7 +5,7 @@ import { WARNA } from './defaults.js'
 const DAFTAR = {
   info: ['Pengumuman', [['judul', 'Judul'], ['isi', 'Isi', 'area'], ['tanggal', 'Tanggal']]],
   sawer: ['Link sawer', [['nama', 'Nama'], ['ket', 'Keterangan'], ['url', 'Link']]],
-  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play · satu langkah per baris', 'area']]],
+  updates: ['Game Update History', [['game', 'Game'], ['version', 'Version'], ['title', 'Update title'], ['date', 'Date'], ['notes', 'Changelog', 'area']]],\n  faq: ['FAQ', [['q', 'Question'], ['a', 'Answer', 'area']]],\n  polls: ['Community Voting', [['question', 'Poll question'], ['options', 'Options (pisahkan dengan koma)'], ['votes', 'Votes (pisahkan dengan koma)']]],\n  reviews: ['Player Reviews', [['name', 'Player name'], ['game', 'Game'], ['rating', 'Rating'], ['text', 'Review', 'area']]],\n  game: ['Game, link, foto dan panduan', [['nama', 'Nama game'], ['ket', 'Deskripsi', 'area'], ['url', 'Link game'], ['foto', 'Foto game', 'foto'], ['panduan', 'How to Play · satu langkah per baris', 'area']]],
   galeri: ['Galeri game', [['judul', 'Judul foto'], ['game', 'Nama game (buat filter)'], ['foto', 'Foto', 'foto']]],
   bio: ['Biodata', [['k', 'Label'], ['v', 'Isi']]],
   sosmed: ['Sosmed', [['nama', 'Nama'], ['url', 'Link']]],
@@ -219,6 +219,7 @@ export default function Admin({ data, onSaved, onClose }) {
           ) : (
             <div className="form admin-editor">
               <div className="admin-page-title"><div><span className="eyebrow">CONTENT MANAGEMENT</span><h3>Website Editor</h3><p>Kelola konten publik Markas Gua dari sini.</p></div><span className="admin-inbox-icon">✎</span></div>
+              <button type="button" onClick={() => { const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `markas-gua-backup-${new Date().toISOString().slice(0,10)}.json`; link.click(); URL.revokeObjectURL(url); setStatus('Backup JSON berhasil diunduh.') }}>⬇ Download content backup</button>
               <details>
                 <summary>Profil dan teks</summary>
                 <div className="fields">
