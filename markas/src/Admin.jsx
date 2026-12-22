@@ -64,6 +64,8 @@ function KelolaPesanan({ pass }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [preview, setPreview] = useState(null)
+  const [filter, setFilter] = useState('pending')
+  const [query, setQuery] = useState('')
   const load = async () => {
     setBusy(true)
     try { const result = await api('purchases', pass); setOrders(result.orders || []); setMessage('') }
@@ -71,12 +73,17 @@ function KelolaPesanan({ pass }) {
     finally { setBusy(false) }
   }
   useEffect(() => { load() }, [])
+  useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url) }, [preview])
   const patch = (id, changes) => setOrders((old) => old.map((o) => o.id === id ? { ...o, ...changes } : o))
   const save = async (order, status) => {
+    if (order.status !== 'pending' && status !== 'archived') return setMessage('Pesanan ini sudah diputuskan sebelumnya.')
+    if (status === 'approved' && !window.confirm(`Setujui ${order.code} dan berikan link download? Keputusan hanya bisa sekali.`)) return
+    if (status === 'rejected' && !window.confirm(`Tolak pesanan ${order.code}?`)) return
     setBusy(true); setMessage('Menyimpan keputusan...')
     try {
       await api('purchases', pass, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status, downloadLink: order.downloadLink || '', rejectReason: order.rejectReason || '' }) })
-      await load(); setMessage(status === 'approved' ? 'Pembayaran disetujui. Link tersedia untuk pembeli.' : 'Pesanan ditolak.')
+      await load(); setFilter(status === 'archived' ? 'archived' : 'pending')
+      setMessage(status === 'approved' ? 'Pembayaran disetujui satu kali. Link tersedia untuk pemesan.' : status === 'rejected' ? 'Pesanan ditolak.' : 'Pesanan dipindahkan ke arsip.')
     } catch (e) { setMessage(e.message) }
     finally { setBusy(false) }
   }
@@ -86,8 +93,7 @@ function KelolaPesanan({ pass }) {
       const response = await fetch(`/api/purchase-receipt?id=${encodeURIComponent(order.id)}`, { headers: { Authorization: 'Bearer ' + encodeURIComponent(pass) } })
       if (!response.ok) throw new Error('Bukti tidak bisa dibuka.')
       const blob = await response.blob()
-      if (preview?.url) URL.revokeObjectURL(preview.url)
-      setPreview({ id: order.id, url: URL.createObjectURL(blob) })
+      setPreview((old) => { if (old?.url) URL.revokeObjectURL(old.url); return { id: order.id, url: URL.createObjectURL(blob) } })
     } catch (e) { setMessage(e.message) }
     finally { setBusy(false) }
   }
@@ -96,26 +102,33 @@ function KelolaPesanan({ pass }) {
     try { await navigator.clipboard.writeText(text); setMessage('Pesan pengiriman disalin. Kirim manual ke pembeli lewat TikTok DM.') }
     catch { setMessage('Clipboard tidak tersedia di browser ini.') }
   }
-  return <details className="orders-manager" open>
-    <summary>Konfirmasi pembayaran <span className="manager-count">{orders.filter(o => o.status === 'pending').length} pending</span></summary>
-    <div className="orders-toolbar"><span>{orders.length} pesanan</span><button type="button" onClick={load} disabled={busy}>&#8635; Refresh</button></div>
+  const counts = { pending: orders.filter(o => o.status === 'pending').length, done: orders.filter(o => ['approved','rejected'].includes(o.status)).length, archived: orders.filter(o => o.status === 'archived').length }
+  const visible = orders.filter(o => (filter === 'done' ? ['approved','rejected'].includes(o.status) : o.status === filter) && [o.code,o.name,o.product,o.tiktok].join(' ').toLowerCase().includes(query.toLowerCase()))
+  return <section className="orders-manager">
+    <div className="orders-toolbar"><span><b>{counts.pending}</b> perlu diperiksa · {orders.length} total</span><button type="button" onClick={load} disabled={busy}>↻ Refresh</button></div>
+    <div className="order-filter-tabs" role="tablist" aria-label="Filter pesanan">
+      {[['pending',`PENDING · ${counts.pending}`],['done',`SELESAI · ${counts.done}`],['archived',`ARSIP · ${counts.archived}`]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}
+    </div>
+    <input className="order-search" aria-label="Cari pesanan" placeholder="Cari kode, nama, produk, TikTok..." value={query} onChange={e=>setQuery(e.target.value)} />
     {message && <p className="orders-message" role="status">{message}</p>}
-    {orders.map((o) => <article className="order-card" key={o.id}>
-      <div className="order-top"><b>{o.code}</b><span className={`order-status ${o.status}`}>{o.status}</span></div>
-      <div className="order-info"><strong>{o.name}</strong><span>{o.product} - Rp {Number(o.amount || 0).toLocaleString('id-ID')}</span><small>TikTok: {o.tiktok || '-'} - {new Date(o.createdAt).toLocaleString('id-ID')}</small><small>Ref Saweria: {o.saweriaRef || '-'}</small></div>
-      <button type="button" className="order-proof-button" onClick={() => showReceipt(o)} disabled={busy}>Lihat bukti pembayaran</button>
-      {preview?.id === o.id && <img className="order-proof-preview" src={preview.url} alt={`Bukti pembayaran ${o.code}`} />}
-      <label>Link download setelah disetujui<input value={o.downloadLink || ''} onChange={(e) => patch(o.id, { downloadLink: e.target.value })} placeholder="https://..." /></label>
-      <label>Alasan penolakan (opsional)<input value={o.rejectReason || ''} onChange={(e) => patch(o.id, { rejectReason: e.target.value })} placeholder="Contoh: bukti tidak valid" /></label>
-      <div className="order-actions">
-        <button type="button" disabled={busy || !o.downloadLink?.trim()} onClick={() => save(o, 'approved')}>&#10003; Approve & deliver</button>
-        <button type="button" disabled={busy} onClick={() => save(o, 'rejected')}>Tolak</button>
-        {o.status === 'approved' && <button type="button" disabled={!o.downloadLink} onClick={() => copyMessage(o)}>Copy pesan kirim link</button>}
-      </div>
+    {visible.map((o) => <article className="order-card" key={o.id}>
+      <div className="order-top"><b>{o.code}</b><span className={`order-status ${o.status}`}>{o.status === 'pending' ? 'MENUNGGU' : o.status === 'approved' ? 'DISETUJUI' : o.status === 'rejected' ? 'DITOLAK' : 'ARSIP'}</span></div>
+      <div className="order-info"><strong>{o.name}</strong><span>{o.product} · Rp {Number(o.amount || 0).toLocaleString('id-ID')}</span><small>TikTok: {o.tiktok || '-'} · {new Date(o.createdAt).toLocaleString('id-ID')}</small><small>Ref Saweria: {o.saweriaRef || '-'}</small></div>
+      <button type="button" className="order-proof-button" onClick={() => showReceipt(o)} disabled={busy}>▣ LIHAT / PERBESAR BUKTI PEMBAYARAN</button>
+      {preview?.id === o.id && <div className="proof-viewer"><img className="order-proof-preview" src={preview.url} alt={`Bukti pembayaran ${o.code}`} /><a href={preview.url} target="_blank" rel="noreferrer">Buka gambar ukuran penuh ↗</a></div>}
+      {o.status === 'pending' ? <>
+        <label>LINK DOWNLOAD UNTUK PEMBELI<input value={o.downloadLink || ''} onChange={(e) => patch(o.id, { downloadLink: e.target.value })} placeholder="https://..." /></label>
+        <label>ALASAN PENOLAKAN (OPSIONAL)<input value={o.rejectReason || ''} onChange={(e) => patch(o.id, { rejectReason: e.target.value })} placeholder="Contoh: bukti tidak valid" /></label>
+        <div className="order-actions"><button type="button" disabled={busy || !o.downloadLink?.trim()} onClick={() => save(o, 'approved')}>✓ SETUJUI & KIRIM LINK</button><button type="button" disabled={busy} onClick={() => save(o, 'rejected')}>TOLAK PEMBAYARAN</button></div>
+      </> : <>
+        {o.status === 'approved' && <><p className="order-complete-note">✓ Sudah disetujui · {o.reviewedAt ? new Date(o.reviewedAt).toLocaleString('id-ID') : ''}</p><button type="button" className="copy-delivery" disabled={!o.downloadLink} onClick={() => copyMessage(o)}>SALIN PESAN + LINK DOWNLOAD</button></>}
+        {o.status === 'rejected' && <p className="order-complete-note">Ditolak · {o.rejectReason || 'Tanpa catatan'}</p>}
+        {o.status !== 'archived' && <button type="button" className="archive-order" disabled={busy} onClick={() => save(o, 'archived')}>PINDAHKAN KE ARSIP</button>}
+      </>}
     </article>)}
-    {!orders.length && <p className="orders-message">Belum ada konfirmasi pembayaran.</p>}
-    <p className="manager-hint">Link muncul di halaman cek status pembeli setelah lu approve. Tombol Copy menyiapkan pesan untuk lu kirim manual lewat TikTok DM.</p>
-  </details>
+    {!visible.length && <p className="orders-message">{filter === 'pending' ? 'Tidak ada pembayaran yang menunggu.' : 'Belum ada pesanan di bagian ini.'}</p>}
+    <p className="manager-hint">Approval dikunci satu kali per pesanan. Gunakan tab Pending untuk antrean baru, Selesai untuk keputusan yang sudah dibuat, dan Arsip untuk menyembunyikan pesanan lama.</p>
+  </section>
 }
 
 export default function Admin({ data, onSaved, onClose }) {
@@ -208,16 +221,16 @@ export default function Admin({ data, onSaved, onClose }) {
       ) : (
         <>
           <div className="admin-workspace-head">
-            <div><span className="eyebrow">MARKAS GUA - PRIVATE WORKSPACE</span><h2>Admin <mark>Dashboard</mark></h2><p>Halaman ini hanya tersedia setelah login admin.</p></div>
+            <div><span className="eyebrow">MARKAS GUA · RUANG ADMIN</span><h2>Admin <mark>Dashboard</mark></h2><p>Kelola pembayaran dan konten website dari satu tempat.</p></div>
             <span className="admin-lock">PRIVATE</span>
           </div>
           <nav className="admin-tabs" aria-label="Admin sections">
-            <button type="button" aria-pressed={tabAdmin === 'inbox'} onClick={() => setTabAdmin('inbox')}>Payment Inbox</button>
-            <button type="button" aria-pressed={tabAdmin === 'editor'} onClick={() => setTabAdmin('editor')}>Website Editor</button>
+            <button type="button" aria-pressed={tabAdmin === 'inbox'} onClick={() => setTabAdmin('inbox')}>Konfirmasi Pembayaran</button>
+            <button type="button" aria-pressed={tabAdmin === 'editor'} onClick={() => setTabAdmin('editor')}>Edit Website</button>
           </nav>
           {tabAdmin === 'inbox' ? (
             <div className="admin-page-content">
-              <div className="admin-page-title"><div><span className="eyebrow">PRIVATE - NOT VISIBLE TO VISITORS</span><h3>Payment Confirmations</h3><p>Semua bukti transfer masuk ke sini. Cek screenshot, lalu approve atau tolak.</p></div><span className="admin-inbox-icon">Inbox</span></div>
+              <div className="admin-page-title"><div><span className="eyebrow">KHUSUS ADMIN · PRIVAT</span><h3>Konfirmasi Pembayaran</h3><p>Periksa bukti transfer, lalu setujui atau tolak satu kali. Pesanan selesai bisa dipindahkan ke arsip.</p></div><span className="admin-inbox-icon">💳</span></div>
               <KelolaPesanan pass={pass} />
             </div>
           ) : (

@@ -45,6 +45,9 @@ Yang tersembunyi cuma tombolnya. Yang ngejaga web lu itu password, jadi jangan d
 - Admin membuka Panel Admin > **Konfirmasi pembayaran**, melihat screenshot, lalu mengisi link download dan menekan **Approve & deliver** atau **Tolak**.
 - Setelah disetujui, pembeli memasukkan kode di halaman konfirmasi untuk melihat tombol download. Admin juga bisa menyalin pesan siap kirim dan mengirimnya manual lewat TikTok DM.
 - Pembayaran tidak diverifikasi otomatis ke Saweria. Admin tetap wajib mencocokkan bukti dengan riwayat transaksi Saweria.
+- Pembatasan pengajuan: satu IP/jaringan dan satu identitas browser/perangkat hanya dapat mengirim satu konfirmasi. Identitas disimpan dalam bentuk hash di private Blob; tidak ditampilkan ke admin. Karena situs ini belum memiliki sistem akun/login pembeli, batas “akun” saat ini diwakili identitas browser/perangkat, bukan akun terverifikasi. Pengguna satu Wi-Fi yang sama juga berbagi IP dan dapat ikut terkena batas.
+- Approval hanya dapat dilakukan dari status Pending dan tidak dapat diulang. Pesanan selesai masuk tab Selesai, lalu dapat dipindahkan ke Arsip.
+- Catatan teknis: penyimpanan pesanan saat ini memakai satu file JSON di Vercel Blob. Untuk lonjakan request yang benar-benar bersamaan, jaminan anti-duplikasi paling kuat memerlukan database dengan unique constraint/transaction (misalnya tabel Supabase khusus pembayaran).
 
 ### Storage bukti pembayaran (WAJIB)
 

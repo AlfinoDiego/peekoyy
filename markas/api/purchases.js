@@ -1,5 +1,5 @@
 import { get, put } from '@vercel/blob'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 import { cekAdmin, json } from './_lib.js'
 
 const DATA = 'payment-review/orders.json'
@@ -14,6 +14,12 @@ const writeOrders = async (orders) => put(DATA, JSON.stringify(orders), {
   contentType: 'application/json', cacheControlMaxAge: 0,
 })
 const makeCode = () => 'MG-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase()
+const fingerprint = (value) => createHash('sha256').update(String(value || '')).digest('hex')
+const clientIp = (request) => {
+  // Vercel supplies x-forwarded-for; only the first address is used.
+  const forwarded = request.headers.get('x-forwarded-for') || ''
+  return forwarded.split(',')[0].trim() || request.headers.get('x-real-ip') || 'unknown'
+}
 
 export async function GET(request) {
   const auth = (request.headers.get('authorization') || '').startsWith('Bearer ')
@@ -22,7 +28,7 @@ export async function GET(request) {
     if (denied) return denied
     try {
       const orders = await readOrders()
-      return json({ orders: orders.map(({ receiptPath, ...o }) => o) })
+      return json({ orders: orders.map(({ receiptPath, ipHash, deviceHash, ...o }) => o) })
     } catch (e) { console.error(e); return json({ error: e.message || 'Gagal membaca pesanan.' }, 503) }
   }
   const code = new URL(request.url).searchParams.get('code')?.trim().toUpperCase()
@@ -41,6 +47,13 @@ export async function POST(request) {
   try {
     if (!token()) return json({ error: 'Konfirmasi belum aktif. Admin perlu menyambungkan private payment storage.' }, 503)
     const form = await request.formData()
+    const deviceId = String(request.headers.get('x-purchase-device') || '').trim()
+    if (!/^[a-f0-9-]{20,80}$/i.test(deviceId)) return json({ error: 'Identitas perangkat tidak valid. Muat ulang halaman lalu coba lagi.' }, 400)
+    const ipHash = fingerprint(clientIp(request))
+    const deviceHash = fingerprint(deviceId)
+    const orders = await readOrders()
+    const duplicate = orders.find((o) => o.ipHash === ipHash || o.deviceHash === deviceHash)
+    if (duplicate) return json({ error: `Satu konfirmasi saja untuk setiap akun/perangkat atau jaringan. Konfirmasi sebelumnya (${duplicate.code}) berstatus ${duplicate.status}. Hubungi admin jika itu bukan pesanan kamu.` }, 409)
     if (String(form.get('website') || '').trim()) return json({ error: 'Permintaan tidak valid.' }, 400)
     const name = String(form.get('name') || '').trim().slice(0, 70)
     const tiktok = String(form.get('tiktok') || '').trim().slice(0, 50)
@@ -58,8 +71,7 @@ export async function POST(request) {
       access: 'private', token: token(), addRandomSuffix: false,
       contentType: receipt.type, cacheControlMaxAge: 0,
     })
-    const orders = await readOrders()
-    const order = { id, code: makeCode(), name, tiktok, product, amount, saweriaRef,
+    const order = { id, code: makeCode(), name, tiktok, product, amount, saweriaRef, ipHash, deviceHash,
       receiptPath: uploaded.pathname, status: 'pending', downloadLink: '', rejectReason: '',
       createdAt: new Date().toISOString() }
     orders.unshift(order)
@@ -73,14 +85,17 @@ export async function PUT(request) {
   if (denied) return denied
   let input
   try { input = await request.json() } catch { return json({ error: 'Data tidak valid.' }, 400) }
-  if (!input?.id || !['approved', 'rejected', 'pending'].includes(input.status)) return json({ error: 'Perubahan pesanan tidak valid.' }, 400)
+  if (!input?.id || !['approved', 'rejected', 'archived'].includes(input.status)) return json({ error: 'Perubahan pesanan tidak valid.' }, 400)
   if (input.status === 'approved' && !/^https?:\/\//i.test(String(input.downloadLink || ''))) return json({ error: 'Masukkan link download HTTPS/HTTP yang valid sebelum approve.' }, 400)
   try {
     const orders = await readOrders()
     const index = orders.findIndex((o) => o.id === input.id)
     if (index < 0) return json({ error: 'Pesanan tidak ditemukan.' }, 404)
-    orders[index] = { ...orders[index], status: input.status,
-      downloadLink: input.status === 'approved' ? String(input.downloadLink).trim().slice(0, 2000) : '',
+    const current = orders[index]
+    if (current.status !== 'pending' && input.status !== 'archived') return json({ error: 'Pesanan ini sudah diputuskan. Approval hanya boleh sekali.' }, 409)
+    if (current.status === 'archived' && input.status !== 'archived') return json({ error: 'Pesanan sudah diarsipkan.' }, 409)
+    orders[index] = { ...current, status: input.status,
+      downloadLink: input.status === 'approved' ? String(input.downloadLink).trim().slice(0, 2000) : current.downloadLink || '',
       rejectReason: String(input.rejectReason || '').trim().slice(0, 250),
       reviewedAt: new Date().toISOString() }
     await writeOrders(orders)
