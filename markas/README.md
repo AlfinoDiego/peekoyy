@@ -39,7 +39,7 @@ Yang tersembunyi cuma tombolnya. Yang ngejaga web lu itu password, jadi jangan d
 
 ## Konfirmasi pembayaran Saweria
 
-- Pembeli membuka tombol **Sudah bayar? Konfirmasi**.
+- Pembeli membuka tombol **Konfirmasi bayar**.
 - Isi nama, username TikTok (opsional), produk, nominal, referensi transaksi (opsional), lalu upload screenshot bukti.
 - Sistem membuat kode pesanan `MG-XXXXXXXX`. Pembeli menyimpan kode untuk cek status.
 - Admin membuka Panel Admin > **Konfirmasi pembayaran**, melihat screenshot, lalu mengisi link download dan menekan **Approve & deliver** atau **Tolak**.

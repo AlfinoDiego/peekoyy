@@ -29,6 +29,7 @@ export default function App() {
     return () => removeEventListener('hashchange', h)
   }, [])
   useEffect(() => { document.documentElement.dataset.theme = tema }, [tema])
+  useEffect(() => { if (premiumPage || purchasePage || guideGame) scrollTo(0, 0) }, [premiumPage, purchasePage, guideGame])
   useEffect(() => {
     if (!data) return
     WARNA.forEach((k) => document.documentElement.style.setProperty('--' + k, data.warna[k]))
@@ -78,6 +79,12 @@ export default function App() {
           </section>
         </div>
 
+        <Bagian id="game" judul={J.game} tag={`${data.game.length} game`}>
+          <p className="hint">Unduh game hanya dari link resmi di halaman ini.</p>
+          <div className="games">{data.game.map((g, i) => <Game key={i} g={g} i={i} onGuide={() => setGuideGame(g)} onConfirm={() => setPurchasePage(true)} />)}</div>
+        </Bagian>
+
+        <Bagian id="galeri" judul={J.galeri} tag={`${data.galeri.length} foto`}><Galeri items={data.galeri} /></Bagian>
         <Bagian id="sawer" judul={J.sawer}>
           <div className="sawer">{data.sawer.map((s, i) => <Sawer key={i} s={s} i={i} />)}</div>
           <div className="payment-callout box"><div><b>Sudah bayar lewat Saweria?</b><span>Upload bukti pembayaran agar admin bisa memeriksanya.</span></div><button onClick={() => setPurchasePage(true)}>Konfirmasi pembayaran ↗</button></div>
@@ -98,29 +105,19 @@ export default function App() {
           </Bagian>
         </div>
 
-        <Bagian id="game" judul={J.game} tag={`${data.game.length} game`}>
-          <div className="games">{data.game.map((g, i) => <Game key={i} g={g} i={i} onGuide={() => setGuideGame(g)} onConfirm={() => setPurchasePage(true)} />)}</div>
-        </Bagian>
-
-        <Bagian id="galeri" judul={J.galeri} tag={`${data.galeri.length} foto`}><Galeri items={data.galeri} /></Bagian>
-        <Bagian id="updates" judul="Game Update History" tag="WHAT'S NEW">
+        <Bagian id="updates" judul="Riwayat update">
           <div className="update-grid">{(data.updates || []).map((u, i) => <article className="box update-card" key={i}><span className="label">{u.version || 'UPDATE'}</span><h3>{u.title}</h3><b>{u.game} · {u.date}</b><p>{u.notes}</p></article>)}</div>
         </Bagian>
-        <Bagian id="community" judul="Community Hub" tag="PLAY TOGETHER">
+        <Bagian id="community" judul="Komunitas">
           <div className="community-grid">
             {(data.polls || []).map((poll, i) => <PollCard key={poll.id || i} poll={poll} index={i} />)}
-            <article className="box community-card"><span className="label">SUPPORTER WALL</span><h3>Thanks for supporting Markas Gua!</h3><p>Check out the Premium Access page to see early supporters and VIP members.</p><button onClick={() => setPremiumPage(true)}>Open Members Area ↗</button></article>
+            <article className="box community-card"><h3>Daftar pendukung</h3><p>Lihat siapa aja pembeli Premium dan member VIP di markas ini.</p><button onClick={() => setPremiumPage(true)}>♛ Buka Premium</button></article>
           </div>
         </Bagian>
-        <Bagian id="faq" judul="FAQ & Safety" tag="HELP CENTER">
-          <div className="safety-alert box"><b>⚠ OFFICIAL PAYMENT & LINK SAFETY</b><p>SAWERIA is the only official payment channel. Bicolink is only a download-link step, never a place to transfer money. Avoid unofficial links and report suspicious links to the admin.</p></div>
+        <Bagian id="faq" judul="Tanya jawab">
+          <div className="safety-alert box"><b>⚠ Bayar cuma lewat Saweria</b><p>Saweria adalah satu-satunya tempat pembayaran resmi. Bicolink cuma langkah menuju link download, jangan pernah transfer di sana. Kalau nemu link mencurigakan, laporin ke admin.</p></div>
           <div className="faq-list">{(data.faq || []).map((f, i) => <details className="box faq-item" key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
         </Bagian>
-
-        <section className="premium-teaser">
-          <div className="premium-teaser-copy"><span className="label">MEMBERS AREA</span><h2>Premium Access</h2><p>See the supporters and VIP members of the community.</p></div>
-          <button className="premium-open" onClick={() => setPremiumPage(true)}>Explore Premium <b>↗</b></button>
-        </section>
 
         <Bagian id="sosmed" judul={J.sosmed}>
           <div className="socials">{data.sosmed.map((s, i) => <Tautan key={i} url={s.url} style={warna(i + 2)}>{s.nama}</Tautan>)}</div>
@@ -147,36 +144,36 @@ function PremiumPage({ data, onBack }) {
   const days = [...new Set(buyers.map((p) => p.day || 'Other'))]
   const [activeDay, setActiveDay] = useState('All')
   const shown = activeDay === 'All' ? buyers : buyers.filter((p) => (p.day || 'Other') === activeDay)
-  const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not updated yet'
+  const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'belum pernah'
   return (
     <main className="premium-page">
       <header className="premium-page-header">
-        <button className="back-button" onClick={onBack}>← Back</button>
-        <div><span className="eyebrow">MARKAS GUA · COMMUNITY</span><h1>Premium <mark>Access</mark></h1></div>
-        <span className="premium-star">✦</span>
+        <button className="back-button" onClick={onBack}>← Kembali</button>
+        <div><h1>Premium <mark>Access</mark></h1></div>
+        
       </header>
       <section className="premium-intro box">
-        <div><span className="eyebrow">SUPPORTER WALL</span><h2>Thanks for being here.</h2><p>Every supporter helps this little community grow.</p></div>
-        <div className="premium-stats"><b>{buyers.length}<small>BUYERS</small></b><b>{members.length}<small>VIP MEMBERS</small></b></div>
+        <div><h2>Makasih udah dukung.</h2><p>Tiap dukungan bikin markas ini terus jalan.</p></div>
+        <div className="premium-stats"><b>{buyers.length}<small>Pembeli</small></b><b>{members.length}<small>Member VIP</small></b></div>
       </section>
       <section className="premium-section">
-        <div className="premium-section-head"><div><span className="eyebrow">EARLY SUPPORTERS</span><h2>Premium Buyers</h2></div><span className="count-pill">{buyers.length} PEOPLE</span></div>
-        <div className="day-tabs" role="tablist" aria-label="Filter buyers by day">
-          {['All', ...days].map((day) => <button key={day} aria-pressed={activeDay === day} onClick={() => setActiveDay(day)}>{day}</button>)}
-        </div>
+        <div className="premium-section-head"><div><h2>Pembeli Premium</h2></div><span className="count-pill">{buyers.length} orang</span></div>
+        {days.length > 0 && <div className="day-tabs" role="tablist" aria-label="Filter buyers by day">
+          {['All', ...days].map((day) => <button key={day} aria-pressed={activeDay === day} onClick={() => setActiveDay(day)}>{day === 'All' ? 'Semua' : day}</button>)}
+        </div>}
         <div className="buyer-grid">
-          {shown.map((buyer, i) => <article className="buyer-tile" key={`${buyer.day}-${buyer.name}-${i}`}><span className="buyer-day">{buyer.day || 'SUPPORTER'}</span><strong>{buyer.name}</strong><span className="buyer-check">✓ PREMIUM UNLOCKED</span></article>)}
-          {!shown.length && <div className="empty-premium">No supporters listed here yet.</div>}
+          {shown.map((buyer, i) => <article className="buyer-tile" key={`${buyer.day}-${buyer.name}-${i}`}><span className="buyer-day">{buyer.day || 'Pendukung'}</span><strong>{buyer.name}</strong><span className="buyer-check">✓ Premium aktif</span></article>)}
+          {!shown.length && <div className="empty-premium">Belum ada pendukung di daftar ini.</div>}
         </div>
       </section>
       <section className="premium-section vip-section">
-        <div className="premium-section-head"><div><span className="eyebrow">THE INNER CIRCLE</span><h2>VIP Leaderboard</h2></div><span className="count-pill">{members.length} MEMBERS</span></div>
+        <div className="premium-section-head"><div><h2>Peringkat VIP</h2></div><span className="count-pill">{members.length} member</span></div>
         {members.length > 0 ? <div className="vip-board">
           {members.slice(0, 3).map((v, i) => <article className={`vip-podium podium-${i + 1}`} key={`${v.name}-${i}`}><span className="podium-crown">{['♛','✦','✧'][i]}</span><span className="podium-rank">{['1ST','2ND','3RD'][i]}</span><strong>{v.name}</strong>{v.detail && <small>{v.detail}</small>}</article>)}
           {members.slice(3).map((v, i) => <article className="vip-compact" key={`${v.name}-${i + 3}`}><b>#{i + 4}</b><span>{v.name}</span>{v.detail && <small>{v.detail}</small>}</article>)}
-        </div> : <div className="empty-premium">The VIP leaderboard is waiting for its first members.</div>}
+        </div> : <div className="empty-premium">Belum ada member VIP.</div>}
       </section>
-      <footer className="premium-updated">LAST UPDATED <b>{updated}</b></footer>
+      <footer className="premium-updated">Terakhir diperbarui <b>{updated}</b></footer>
     </main>
   )
 }
@@ -211,10 +208,10 @@ function PurchasePage({ data, onBack }) {
     catch (err) { setMessage(err.message) }
   }
   return <main className="purchase-page">
-    <header className="subpage-header"><button className="back-button" onClick={onBack}>← Back</button><div><span className="eyebrow">MARKAS GUA · CHECKOUT</span><h1>Payment <mark>Confirmation</mark></h1></div></header>
-    <div className="payment-warning box"><b>⚠ SAWERIA ONLY</b><p>Bayar hanya melalui link Saweria resmi di bawah. Bicolink hanya untuk melewati link download, bukan tempat transfer.</p>{saweria ? <a className="btn" href={saweria} target="_blank" rel="noreferrer">Open official Saweria ↗</a> : <small>Link Saweria belum dipasang admin.</small>}</div>
+    <header className="subpage-header"><button className="back-button" onClick={onBack}>← Kembali</button><div><h1>Konfirmasi <mark>bayar</mark></h1></div></header>
+    <div className="payment-warning box"><b>⚠ Cuma lewat Saweria</b><p>Bayar hanya melalui link Saweria resmi di bawah. Bicolink hanya untuk melewati link download, bukan tempat transfer.</p>{saweria ? <a className="btn" href={saweria} target="_blank" rel="noreferrer">Buka Saweria resmi ↗</a> : <small>Link Saweria belum dipasang admin.</small>}</div>
     <form className="purchase-form box" onSubmit={submit}>
-      <div><span className="eyebrow">STEP 1 · SUBMIT PROOF</span><h2>Sudah transfer?</h2><p>Isi data dan unggah screenshot bukti pembayaran. Admin akan mengecek secara manual.</p></div>
+      <div><span className="eyebrow">Langkah 1: kirim bukti</span><h2>Sudah transfer?</h2><p>Isi data dan unggah screenshot bukti pembayaran. Admin akan mengecek secara manual.</p></div>
       <label>Nama tampilan<input required maxLength="70" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Nama kamu" /></label>
       <label>Username TikTok (opsional)<input maxLength="50" value={form.tiktok} onChange={e => setForm({ ...form, tiktok: e.target.value })} placeholder="@username" /></label>
       <label>Game / produk<select required value={form.product} onChange={e => setForm({ ...form, product: e.target.value })}>{data.game.map((g,i) => <option key={i} value={g.nama}>{g.nama}</option>)}</select></label>
@@ -226,19 +223,19 @@ function PurchasePage({ data, onBack }) {
       {message && <p role="status" className="form-message">{message}</p>}
       {order && <div className="order-success"><b>Pesanan diterima!</b><span>Kode pesanan kamu:</span><strong>{order.code}</strong><small>Simpan kode ini untuk mengecek status. Link download baru muncul setelah admin menyetujui pembayaran.</small></div>}
     </form>
-    <form className="track-form box" onSubmit={check}><span className="eyebrow">STEP 2 · TRACK YOUR ORDER</span><h2>Cek status pesanan</h2><div className="track-row"><input aria-label="Order code" value={lookupCode} onChange={e => setLookupCode(e.target.value)} placeholder="Masukkan kode MG-..." required /><button>Check</button></div>
-      {lookup && <div className="tracking-result"><b>{lookup.status === 'approved' ? '✓ Payment approved' : lookup.status === 'rejected' ? 'Payment needs attention' : 'Waiting for verification'}</b><span>{lookup.product}</span>{lookup.status === 'approved' && lookup.downloadLink && <a className="btn" href={lookup.downloadLink} target="_blank" rel="noreferrer">Get your download link ↗</a>}{lookup.status === 'rejected' && <small>{lookup.rejectReason || 'Silakan hubungi admin melalui TikTok.'}</small>}</div>}
+    <form className="track-form box" onSubmit={check}><span className="eyebrow">Langkah 2: lacak pesanan</span><h2>Cek status pesanan</h2><div className="track-row"><input aria-label="Kode pesanan" value={lookupCode} onChange={e => setLookupCode(e.target.value)} placeholder="Masukkan kode MG-..." required /><button>Cek status</button></div>
+      {lookup && <div className="tracking-result"><b>{lookup.status === 'approved' ? '✓ Pembayaran disetujui' : lookup.status === 'rejected' ? 'Pembayaran perlu dicek lagi' : 'Menunggu dicek admin'}</b><span>{lookup.product}</span>{lookup.status === 'approved' && lookup.downloadLink && <a className="btn" href={lookup.downloadLink} target="_blank" rel="noreferrer">Ambil link download ↗</a>}{lookup.status === 'rejected' && <small>{lookup.rejectReason || 'Silakan hubungi admin melalui TikTok.'}</small>}</div>}
     </form>
-    <p className="privacy-note">Your payment proof is stored in private storage and can only be viewed by the admin. Do not upload unrelated documents.</p>
+    <p className="privacy-note">Bukti pembayaran disimpan privat dan cuma bisa dilihat admin. Jangan upload dokumen lain.</p>
   </main>
 }
 
 function GuidePage({ game, onBack }) {
   const steps = String(game.panduan || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
-  return <main className="guide-page"><header className="subpage-header"><button className="back-button" onClick={onBack}>← Back</button><div><span className="eyebrow">MARKAS GUA · PLAYER GUIDE</span><h1>How to <mark>Play</mark></h1></div></header>
-    <section className="guide-hero box"><span className="eyebrow">GAME MANUAL</span><h2>{game.nama}</h2><p>{game.ket}</p></section>
-    <section className="guide-steps"><h2>Getting started</h2>{steps.length ? steps.map((step,i) => <article className="guide-step box" key={i}><b>{String(i+1).padStart(2,'0')}</b><p>{step}</p></article>) : <div className="box guide-empty">Panduan untuk game ini belum ditambahkan admin.</div>}</section>
-    <section className="guide-help box"><b>Need help?</b><p>Kalau mengalami kendala, hubungi admin melalui tautan sosial media di halaman utama.</p><button onClick={onBack}>Back to games</button></section>
+  return <main className="guide-page"><header className="subpage-header"><button className="back-button" onClick={onBack}>← Kembali</button><div><h1>Cara <mark>main</mark></h1></div></header>
+    <section className="guide-hero box"><h2>{game.nama}</h2><p>{game.ket}</p></section>
+    <section className="guide-steps"><h2>Mulai dari sini</h2>{steps.length ? steps.map((step,i) => <article className="guide-step box" key={i}><b>{String(i+1).padStart(2,'0')}</b><p>{step}</p></article>) : <div className="box guide-empty">Panduan untuk game ini belum ditambahkan admin.</div>}</section>
+    <section className="guide-help box"><b>Butuh bantuan?</b><p>Kalau mengalami kendala, hubungi admin melalui tautan sosial media di halaman utama.</p><button onClick={onBack}>Balik ke daftar game</button></section>
   </main>
 }
 
@@ -292,10 +289,10 @@ function PollCard({ poll, index = 0 }) {
     finally { setBusy(false) }
   }
   const total = votes.reduce((a, b) => a + b, 0)
-  return <article className="box community-card"><span className="label">COMMUNITY VOTE · ONLINE</span><h3>{question}</h3>
+  return <article className="box community-card"><h3>{question}</h3>
     {options.map((option, i) => <button key={i} className="poll-option" aria-pressed={choice === i} disabled={choice !== null || busy || !supabaseReady} onClick={() => vote(i)}><span>{option}</span><b>{votes[i] || 0} · {total ? Math.round((votes[i] || 0) / total * 100) : 0}%</b></button>)}
-    <small>{total} votes · {message}</small>
-    <button type="button" className="poll-refresh" onClick={() => refresh().catch(e => setMessage(e.message))}>↻ Refresh results</button>
+    <small>{total} suara. {message}</small>
+    <button type="button" className="poll-refresh" onClick={() => refresh().catch(e => setMessage(e.message))}>↻ Muat ulang hasil</button>
   </article>
 }
 
@@ -327,10 +324,10 @@ function Intro({ data, onPremium }) {
 
 function Bagian({ id, judul, tag, children }) {
   return (
-    <motion.section id={id} initial={{ y: 40 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', bounce: 0.35 }}>
+    <section id={id}>
       <div className="head"><h2>{judul}</h2>{tag && <span className="tag">{tag}</span>}</div>
       {children}
-    </motion.section>
+    </section>
   )
 }
 
@@ -366,15 +363,21 @@ function Sawer({ s, i }) {
 }
 
 function Game({ g, i, onGuide, onConfirm }) {
+  const foto = safeUrl(g.foto)
   return (
-    <motion.article className="box game" whileHover={{ y: -8, rotate: i % 2 ? 1 : -1 }}>
-      <div className="cover color" style={warna(i + 2)}>
-        {safeUrl(g.foto) ? <img src={safeUrl(g.foto)} alt={g.nama} loading="lazy" /> : g.nama.charAt(0).toUpperCase()}
+    <article className="game" style={{ '--shell': `var(--${WARNA[(i + 2) % WARNA.length]})` }}>
+      <div className="grip" aria-hidden="true" />
+      <div className="cover">
+        {foto ? <img src={foto} alt={g.nama} loading="lazy" /> : <span aria-hidden="true">{g.nama}</span>}
       </div>
       <div className="body">
         <h3>{g.nama}</h3><p>{g.ket}</p>
-        <div className="game-safety-note">⚠ Download only from official Markas Gua links.</div><div className="game-actions"><Tautan url={g.url} style={warna(0)}>Mainkan ▶</Tautan><button type="button" style={warna(2)} onClick={onGuide}>How to Play</button><button type="button" style={warna(1)} onClick={onConfirm}>Sudah bayar? Konfirmasi</button></div>
+        <div className="game-actions">
+          <Tautan url={g.url} style={warna(0)}>▶ Mainkan</Tautan>
+          <button type="button" onClick={onGuide}>Cara main</button>
+          <button type="button" onClick={onConfirm}>Konfirmasi bayar</button>
+        </div>
       </div>
-    </motion.article>
+    </article>
   )
 }
