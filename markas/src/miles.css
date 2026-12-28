@@ -1,0 +1,12 @@
+.mas{max-width:840px;margin:auto;padding:6vh 5vw 12vh;font:500 16px/1.5 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.mas h1{font:800 clamp(46px,10vw,94px)/1 'Bricolage Grotesque';letter-spacing:-.055em;margin:44px 0 12px}
+.mas h2{margin:30px 0 14px;font-size:24px}
+.mas fieldset{border:0;padding:0;min-width:0}
+.mas article{padding:20px 0;border-top:1px solid currentColor}
+.mas .offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:16px 32px}
+.mas :is(button,select,input){font:inherit;display:block;max-width:100%;margin:10px 0;padding:11px 14px}
+.mas button{background:#15483d;color:white;border:0;border-radius:6px;cursor:pointer}
+.mas button:hover{background:#206859}
+.mas a{color:inherit;text-decoration:underline}
+.mas progress{display:block;width:100%;accent-color:#24956a;margin-top:14px}
+.mas [role=status]:not(:empty){position:sticky;top:6px;background:#fee49c;color:#291e09;padding:12px;z-index:2}

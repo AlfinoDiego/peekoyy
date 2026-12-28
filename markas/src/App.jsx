@@ -68,6 +68,7 @@ export default function App() {
 
         <div className="hero">
           <Intro data={data} onPremium={() => setPremiumPage(true)} />
+          <a className="back-button" href="/?miles">Toko Miles Away →</a>
           <section id="info">
             <motion.div className="box color news" initial={{ rotate: 2, y: 30 }} animate={{ rotate: 0, y: 0 }} transition={{ type: 'spring' }}>
               {data.stiker && <motion.span className="sticker" drag dragSnapToOrigin whileHover={{ scale: 1.1 }} animate={{ rotate: [7, -4, 7] }} transition={{ repeat: Infinity, duration: 3 }}>{data.stiker}</motion.span>}
@@ -152,6 +153,7 @@ function PremiumPage({ data, onBack }) {
         <div><h1>Premium <mark>Access</mark></h1></div>
         
       </header>
+      <p><a className="back-button" href="/?miles">Miles Away · Lihat toko →</a></p>
       <section className="premium-intro box">
         <div><h2>Makasih udah dukung.</h2><p>Tiap dukungan bikin markas ini terus jalan.</p></div>
         <div className="premium-stats"><b>{buyers.length}<small>Pembeli</small></b><b>{members.length}<small>Member VIP</small></b></div>
@@ -425,3 +427,4 @@ function Game({ g, i, onGuide, onConfirm }) {
     </article>
   )
 }
+
